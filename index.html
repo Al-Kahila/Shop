@@ -41,8 +41,8 @@ body{margin:0;height:100dvh;background:var(--bgimg),var(--page);color:var(--ink)
 .palmbg{position:fixed;left:50%;bottom:0;height:96dvh;aspect-ratio:2/3;translate:-50% 0;z-index:0;pointer-events:none;background:var(--line);opacity:.1;
  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 300'%3E%3Cpath d='M94 300Q98 200 97 116H103Q102 200 106 300Z'/%3E%3Cpath d='M100 110Q55 85 8 118Q55 100 100 116Z'/%3E%3Cpath d='M100 110Q58 60 18 62Q60 78 100 116Z'/%3E%3Cpath d='M100 110Q70 40 42 14Q78 52 102 112Z'/%3E%3Cpath d='M100 108Q94 58 100 6Q106 58 102 112Z'/%3E%3Cpath d='M100 110Q130 40 158 14Q122 52 98 112Z'/%3E%3Cpath d='M100 110Q142 60 182 62Q140 78 100 116Z'/%3E%3Cpath d='M100 110Q145 85 192 118Q145 100 100 116Z'/%3E%3Cpath d='M100 112Q60 110 30 150Q70 125 100 120Z'/%3E%3Cpath d='M100 112Q140 110 170 150Q130 125 100 120Z'/%3E%3Ccircle cx='94' cy='123' r='4'/%3E%3Ccircle cx='100' cy='127' r='4'/%3E%3Ccircle cx='106' cy='123' r='4'/%3E%3C/svg%3E") center bottom/contain no-repeat;
  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 300'%3E%3Cpath d='M94 300Q98 200 97 116H103Q102 200 106 300Z'/%3E%3Cpath d='M100 110Q55 85 8 118Q55 100 100 116Z'/%3E%3Cpath d='M100 110Q58 60 18 62Q60 78 100 116Z'/%3E%3Cpath d='M100 110Q70 40 42 14Q78 52 102 112Z'/%3E%3Cpath d='M100 108Q94 58 100 6Q106 58 102 112Z'/%3E%3Cpath d='M100 110Q130 40 158 14Q122 52 98 112Z'/%3E%3Cpath d='M100 110Q142 60 182 62Q140 78 100 116Z'/%3E%3Cpath d='M100 110Q145 85 192 118Q145 100 100 116Z'/%3E%3Cpath d='M100 112Q60 110 30 150Q70 125 100 120Z'/%3E%3Cpath d='M100 112Q140 110 170 150Q130 125 100 120Z'/%3E%3Ccircle cx='94' cy='123' r='4'/%3E%3Ccircle cx='100' cy='127' r='4'/%3E%3Ccircle cx='106' cy='123' r='4'/%3E%3C/svg%3E") center bottom/contain no-repeat}
-body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background:var(--line);opacity:.08;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' fill='none' stroke='%23000' stroke-width='1.2'%3E%3Cpath d='M24 0L48 24 24 48 0 24Z'/%3E%3Cpath d='M24 14L34 24 24 34 14 24Z'/%3E%3C/svg%3E") 0 0/48px 48px repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' fill='none' stroke='%23000' stroke-width='1.2'%3E%3Cpath d='M24 0L48 24 24 48 0 24Z'/%3E%3Cpath d='M24 14L34 24 24 34 14 24Z'/%3E%3C/svg%3E") 0 0/48px 48px repeat}
-body::after{content:"";position:fixed;inset:calc(env(safe-area-inset-top,0px) + 16px) 16px calc(env(safe-area-inset-bottom,0px) + 16px);border:1px solid var(--line);opacity:.6;pointer-events:none;z-index:0}
+body::before,#gate::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background:var(--line);opacity:.08;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' fill='none' stroke='%23000' stroke-width='1.2'%3E%3Cpath d='M24 0L48 24 24 48 0 24Z'/%3E%3Cpath d='M24 14L34 24 24 34 14 24Z'/%3E%3C/svg%3E") 0 0/48px 48px repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' fill='none' stroke='%23000' stroke-width='1.2'%3E%3Cpath d='M24 0L48 24 24 48 0 24Z'/%3E%3Cpath d='M24 14L34 24 24 34 14 24Z'/%3E%3C/svg%3E") 0 0/48px 48px repeat}
+body::after,#gate::after{content:"";position:fixed;inset:calc(env(safe-area-inset-top,0px) + 16px) 16px calc(env(safe-area-inset-bottom,0px) + 16px);border:1px solid var(--line);opacity:.6;pointer-events:none;z-index:0}
 .corner{position:fixed;z-index:0;width:46px;height:46px;pointer-events:none;border:0 solid var(--line)}
 .c1{top:calc(env(safe-area-inset-top,0px) + 16px);left:16px;border-width:2px 0 0 2px}
 .c2{top:calc(env(safe-area-inset-top,0px) + 16px);right:16px;border-width:2px 2px 0 0}
@@ -257,6 +257,11 @@ pre.bill{white-space:pre-wrap;font:14px/1.5 'Jost',monospace;margin:0}
 #langBtn{left:24px}
 #themeBtn{right:24px;width:38px;padding:0}
 .tb:active{transform:scale(.94)}
+body.inshop #gate .tb{visibility:visible}
+#gLang{left:24px}
+#gTheme{right:24px;width:38px;padding:0}
+#gate .brand{width:100%}
+#gate .en{white-space:nowrap}
 .tb svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 .ic-moon{display:none}
 :root[data-theme="dark"] .ic-sun{display:none}
@@ -337,6 +342,22 @@ body.inshop .tb{visibility:hidden}
 @keyframes spLine{from{opacity:0;transform:scaleX(0)}}
 @keyframes spPop{from{opacity:0;transform:scale(.94)}}
 @keyframes spGlow{from{opacity:0;scale:.6}50%{opacity:1}}
+
+/* ---------- sign-in page ---------- */
+#gate{z-index:990;display:none;flex-direction:column;align-items:stretch;justify-content:flex-start;padding:0;overflow-x:hidden;overflow-y:auto;background:var(--bgimg),var(--page);color:var(--ink);font-family:'Amiri','Hind Siliguri','Cormorant Garamond',serif;--muted:#5B6B64;--ink:#123D32;--line:#B7C6BE}
+:root[data-theme="dark"] #gate{--muted:#A9B9AE;--ink:#E4D8C5;--line:#C9B7A0}
+#gate.on{display:flex}
+#gate .gwrap{position:relative;z-index:1;width:min(100%,430px);margin:0 auto;min-height:100%;display:flex;flex-direction:column;align-items:center;padding:calc(env(safe-area-inset-top,0px) + 66px) 28px 0;text-align:center}
+#gate .gtop{margin:auto 0;width:100%;display:flex;flex-direction:column;align-items:center;padding-bottom:10px}
+#gate h1{font-size:min(12vw,6.2vh,62px)}
+#gate .mb{margin-top:min(26px,3.4vh);width:100%;font-family:'Hind Siliguri',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;box-shadow:0 1px 3px rgba(18,61,50,.08),0 8px 24px rgba(18,61,50,.1)}
+:root[data-theme="dark"] #gate .mb{box-shadow:0 16px 44px rgba(0,0,0,.4)}
+#gate .mb h3{margin:0 0 4px;font-size:22px}
+#gate .mb input{border-radius:12px;direction:ltr;text-align:left}
+#gate .mb p.low{text-align:center}
+#gate .btn{margin-top:14px;border:1px solid rgba(216,170,92,.7);border-radius:14px;background:linear-gradient(180deg,rgba(255,255,255,.12),transparent 65%),var(--b1bg);color:var(--b1fg);box-shadow:0 6px 16px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.14)}
+#gate .btn:active{background:linear-gradient(135deg,#E3BC70,#B8863B);color:#0A2A21;transform:translateY(1px) scale(.985)}
+#gate footer{width:100%;margin-top:auto;padding:14px 14px calc(env(safe-area-inset-bottom,0px) + 34px)}
 </style>
 </head>
 <body>
@@ -415,13 +436,13 @@ body.inshop .tb{visibility:hidden}
 </div>
 <div class="mdl" id="mdl"></div>
 <div class="toast" id="toast" role="status"></div>
-<div class="mdl" id="gate" style="z-index:990;background:var(--bgimg),var(--page)"><div class="mb"><h3>Al-Kahila Est.</h3><p>লগইন করুন / Sign in</p><input id="g_e" type="email" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="username" placeholder="Email / ইমেইল" style="margin-bottom:8px"><input id="g_p" type="password" autocomplete="current-password" placeholder="Password / পাসওয়ার্ড" onkeydown="if(event.key==='Enter')gateLogin()"><p class="low" id="g_m" style="margin:8px 0 0;min-height:1.2em"></p><button class="btn" onclick="gateLogin()">Sign in / লগইন</button></div></div>
+<div class="mdl" id="gate"><div class="khatam" aria-hidden="true"></div><div class="palmbg" aria-hidden="true"></div><i class="corner c1"></i><i class="corner c2"></i><i class="corner c3"></i><i class="corner c4"></i><button class="tb" id="gLang" aria-label="Language"></button><button class="tb" id="gTheme" aria-label="Theme"><svg class="ic-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg class="ic-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg></button><div class="gwrap"><div class="gtop"><div class="top"><p class="bism" lang="ar" dir="rtl">بسم الله الرحمن الرحيم</p><svg class="palm" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 38V19M17 34h6M17.5 29h5M18 24h4M12 38h16"/><path d="M20 18C14 10 8 11 3 16M20 18C16 9 11 5 5 7M20 18C19 10 19 6 20 2M20 18C24 9 29 5 35 7M20 18C26 10 32 11 37 16"/><circle cx="17.6" cy="20.5" r="1.2"/><circle cx="22.4" cy="20.5" r="1.2"/></svg></div><div class="brand"><h1 lang="ar" dir="rtl"><span class="n0">مؤسسة الكحيلة</span><span class="n1">للخياطة النسائية</span></h1><p class="en" lang="en" dir="ltr">Al-Kahila Est.</p><p class="sub" lang="en" dir="ltr">Business Management System</p></div><div class="mb"><h3 data-k="gt">Sign in</h3><p data-k="gs">Sign in to continue</p><input id="g_e" type="email" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="username" placeholder="Email" style="margin-bottom:8px"><input id="g_p" type="password" autocomplete="current-password" placeholder="Password" onkeydown="if(event.key==='Enter')gateLogin()"><p class="low" id="g_m" style="margin:8px 0 0;min-height:1.2em"></p><button class="btn" data-k="gb" onclick="gateLogin()">Sign in</button></div></div><footer><p data-k="dev">Developed &amp; Managed</p><p class="by" data-k="by">by</p><b data-k="dn">Nayem Islam</b></footer></div></div>
 
 <script>
 const BTN={
- ar:{shop:'إدارة المحل',factory:'إدارة المصنع',auth:'تسجيل الدخول / إنشاء حساب',dev:'تطوير وإدارة',by:'بواسطة',dn:'النعيم اسلام',dir:'rtl'},
- en:{shop:'Shop Management',factory:'Factory Management',auth:'Sign in / Sign up',dev:'Developed & Managed',by:'by',dn:'Nayem Islam',dir:'ltr'},
- bn:{shop:'দোকান ব্যবস্থাপনা',factory:'কারখানা ব্যবস্থাপনা',auth:'সাইন ইন / সাইন আপ',dev:'তৈরি ও পরিচালনায়',by:'',dn:'নাঈম ইসলাম',dir:'ltr'}
+ ar:{shop:'إدارة المحل',factory:'إدارة المصنع',auth:'تسجيل الدخول / إنشاء حساب',dev:'تطوير وإدارة',by:'بواسطة',dn:'النعيم اسلام',dir:'rtl',gt:'تسجيل الدخول',gs:'سجّل الدخول للمتابعة',ge:'البريد الإلكتروني',gp:'كلمة المرور',gb:'دخول',m1:'أدخل البريد الإلكتروني وكلمة المرور',m2:'البريد الإلكتروني أو كلمة المرور غير صحيحة',m3:'لا يوجد اتصال بالإنترنت'},
+ en:{shop:'Shop Management',factory:'Factory Management',auth:'Sign in / Sign up',dev:'Developed & Managed',by:'by',dn:'Nayem Islam',dir:'ltr',gt:'Sign in',gs:'Sign in to continue',ge:'Email',gp:'Password',gb:'Sign in',m1:'Enter email and password',m2:'Wrong email or password',m3:'No internet'},
+ bn:{shop:'দোকান ব্যবস্থাপনা',factory:'কারখানা ব্যবস্থাপনা',auth:'সাইন ইন / সাইন আপ',dev:'তৈরি ও পরিচালনায়',by:'',dn:'নাঈম ইসলাম',dir:'ltr',gt:'সাইন ইন',gs:'চালিয়ে যেতে সাইন ইন করুন',ge:'ইমেইল',gp:'পাসওয়ার্ড',gb:'সাইন ইন',m1:'ইমেইল ও পাসওয়ার্ড দিন',m2:'ইমেইল বা পাসওয়ার্ড ভুল',m3:'ইন্টারনেট নেই'}
 };
 const ZONES=[['SA','Asia/Riyadh'],['AE','Asia/Dubai'],['KW','Asia/Kuwait'],['QA','Asia/Qatar'],['BH','Asia/Bahrain'],['OM','Asia/Muscat'],['YE','Asia/Aden'],['IQ','Asia/Baghdad'],['JO','Asia/Amman'],['EG','Africa/Cairo'],['TR','Europe/Istanbul'],['BD','Asia/Dhaka'],['IN','Asia/Kolkata'],['PK','Asia/Karachi'],['NP','Asia/Kathmandu'],['LK','Asia/Colombo'],['MY','Asia/Kuala_Lumpur'],['SG','Asia/Singapore'],['ID','Asia/Jakarta'],['GB','Europe/London'],['US','America/New_York']];
 const $=id=>document.getElementById(id);
@@ -485,6 +506,7 @@ const LN={ar:'العربية',en:'English',bn:'বাংলা'};
 function render(){
  const b=BTN[state.lang];
  $('langBtn').textContent=LN[state.lang];$('langBtn').lang=state.lang;
+ $('gLang').textContent=LN[state.lang];$('gLang').lang=state.lang;$('g_e').placeholder=b.ge;$('g_p').placeholder=b.gp;
  document.documentElement.dataset.theme=state.theme;
  document.querySelectorAll('[data-k]').forEach(e=>{e.textContent=b[e.dataset.k];e.lang=state.lang;e.dir=b.dir});
  document.querySelectorAll('#langSeg button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.lang===state.lang));
@@ -501,8 +523,8 @@ $('veil').onclick=$('done').onclick=()=>panel(false);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('panel').classList.contains('on'))panel(false)});
 $('tzList').onclick=e=>{const x=e.target.closest('button');if(x){state.tz=x.dataset.tz;render();panel(false)}};
 const LORD=['ar','en','bn'];
-$('langBtn').onclick=()=>{state.lang=LORD[(LORD.indexOf(state.lang)+1)%3];render()};
-$('themeBtn').onclick=()=>{state.theme=state.theme==='dark'?'light':'dark';render()};
+$('langBtn').onclick=$('gLang').onclick=()=>{state.lang=LORD[(LORD.indexOf(state.lang)+1)%3];render()};
+$('themeBtn').onclick=$('gTheme').onclick=()=>{state.theme=state.theme==='dark'?'light':'dark';render()};
 let tm;
 const SK='alkahila_shop';let db={};try{db=JSON.parse(localStorage.getItem(SK))||{}}catch(e){}
 db=Object.assign({products:[],sales:[],exp:[],cur:'SAR',shop:{name:'Al-Kahila Est.',phone:'',vat:''}},db);
@@ -1413,10 +1435,10 @@ addEventListener('focusout',()=>{if(pendingRemote)setTimeout(()=>{if(pendingRemo
 addEventListener('online',()=>{if(fbUser)cloudPushNow()});
 function gateLogin(){
  const e=$('g_e').value.trim(),p=$('g_p').value,m=$('g_m');
- if(!e||!p){m.textContent='ইমেইল ও পাসওয়ার্ড দিন / Enter email and password';return}
+ if(!e||!p){m.textContent=BTN[state.lang].m1;return}
  m.textContent='…';
  fbA.signInWithEmailAndPassword(e,p).then(()=>{$('g_p').value='';m.textContent=''}).catch(er=>{const c=er&&er.code||'';
-  m.textContent=c.includes('network')?'ইন্টারনেট নেই / No internet':(/invalid|wrong|not-found|credential/.test(c)?'ইমেইল বা পাসওয়ার্ড ভুল / Wrong email or password':'Error: '+c)})}
+  m.textContent=c.includes('network')?BTN[state.lang].m3:(/invalid|wrong|not-found|credential/.test(c)?BTN[state.lang].m2:'Error: '+c)})}
 function fbSignOut(){if(!fbA)return;clearTimeout(pushT);if(fbRef&&fbUser)cloudPushNow();fbA.signOut().then(()=>say(L('Signed out','সাইন আউট হয়েছে')))}
 function accCard(){
  if(!CLOUD)return `<div class="card"><b>☁ ${L('Cloud sync','ক্লাউড সিঙ্ক')}</b><p style="margin:6px 0 0;font-size:16px;color:var(--muted)">${L('Not set up yet. Data is saved only on this device.','এখনো চালু হয়নি। ডেটা শুধু এই ফোনে সেভ আছে।')}</p></div>`;
