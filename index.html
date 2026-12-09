@@ -389,10 +389,6 @@ body.inshop .tb{visibility:hidden}
    <span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V10l6 4v-4l6 4V6h3v15zM7 21v-3M12 21v-3M17 21v-3"/></svg></span>
    <span class="lbl" data-k="factory"></span>
    <svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M14 6l6 6-6 6"/></svg></a>
-  <a class="big alt" href="#auth" data-route="auth">
-   <span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg></span>
-   <span class="lbl" data-k="auth"></span>
-   <svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M14 6l6 6-6 6"/></svg></a>
  </nav>
 
  <div class="clock-wrap">
@@ -1425,9 +1421,8 @@ function fbSignOut(){if(!fbA)return;clearTimeout(pushT);if(fbRef&&fbUser)cloudPu
 function accCard(){
  if(!CLOUD)return `<div class="card"><b>☁ ${L('Cloud sync','ক্লাউড সিঙ্ক')}</b><p style="margin:6px 0 0;font-size:16px;color:var(--muted)">${L('Not set up yet. Data is saved only on this device.','এখনো চালু হয়নি। ডেটা শুধু এই ফোনে সেভ আছে।')}</p></div>`;
  return `<div class="card"><b>☁ ${L('Cloud sync','ক্লাউড সিঙ্ক')}</b><p style="margin:6px 0 0;font-size:16px">${esc(fbUser?fbUser.email:'—')}</p><p id="cl_m" style="margin:4px 0 0;font-size:15px;color:var(--muted)">${esc(cloudMsg)}</p><button class="btn ghost" onclick="cloudPushNow()">⟳ ${L('Sync now','এখনই সিঙ্ক করুন')}</button><button class="btn danger" onclick="fbSignOut()">${L('Sign out','সাইন আউট')}</button></div>`}
-function accOpen(){if(!CLOUD){say(L('Cloud login is not set up yet','ক্লাউড লগইন এখনো চালু হয়নি'));return}location.hash='shop-set'}
 const links=document.querySelectorAll('[data-route]');
-links.forEach(a=>a.addEventListener('click',e=>{if(a.dataset.route==='auth'){e.preventDefault();accOpen();return}if(a.dataset.route==='shop'){e.preventDefault();links.forEach(l=>l.classList.toggle('on',l===a));openShop();return}
+links.forEach(a=>a.addEventListener('click',e=>{if(a.dataset.route==='shop'){e.preventDefault();links.forEach(l=>l.classList.toggle('on',l===a));openShop();return}
  links.forEach(l=>l.classList.toggle('on',l===a));
  const t=$('toast');t.textContent='This section will be built in a later stage.';t.classList.add('on');clearTimeout(tm);tm=setTimeout(()=>t.classList.remove('on'),2600);
 }));
