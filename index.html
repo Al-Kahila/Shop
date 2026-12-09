@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="google" content="notranslate">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <title>Al-Kahila Est. – Business Management System</title>
 <meta name="claude:search" content="A shop management app for tracking sales, bills, customer dues, orders, stock, suppliers, expenses, returns and daily cash. Includes reports with PDF export, a 7-day sales chart, a supplier account ledger and WhatsApp due reminders. Works in Bangla and English with light and dark themes, similar to Hishabee-style business accounting apps.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Hind+Siliguri:wght@400;600&family=Marcellus&family=Jost:wght@300;400&display=swap">
@@ -407,6 +410,7 @@ body.inshop .tb{visibility:hidden}
 </div>
 <div class="mdl" id="mdl"></div>
 <div class="toast" id="toast" role="status"></div>
+<div class="mdl" id="gate" style="z-index:990;background:var(--bgimg),var(--page)"><div class="mb"><h3>Al-Kahila Est.</h3><p>লগইন করুন / Sign in</p><input id="g_e" type="email" autocomplete="username" placeholder="Email / ইমেইল" style="margin-bottom:8px"><input id="g_p" type="password" autocomplete="current-password" placeholder="Password / পাসওয়ার্ড" onkeydown="if(event.key==='Enter')gateLogin()"><p class="low" id="g_m" style="margin:8px 0 0;min-height:1.2em"></p><button class="btn" onclick="gateLogin()">Sign in / লগইন</button></div></div>
 
 <script>
 const BTN={
@@ -497,7 +501,7 @@ $('themeBtn').onclick=()=>{state.theme=state.theme==='dark'?'light':'dark';rende
 let tm;
 const SK='alkahila_shop';let db={};try{db=JSON.parse(localStorage.getItem(SK))||{}}catch(e){}
 db=Object.assign({products:[],sales:[],exp:[],cur:'SAR',shop:{name:'Al-Kahila Est.',phone:'',vat:''}},db);
-const sv=()=>{try{localStorage.setItem(SK,JSON.stringify(db))}catch(e){}};
+const sv=()=>{try{localStorage.setItem(SK,JSON.stringify(db))}catch(e){}try{cloudPush()}catch(e){}};
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
 const L=(e,b)=>state.lang==='bn'?b:e;
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -1318,7 +1322,7 @@ function vChart(){const D=[],t0=new Date();t0.setHours(0,0,0,0);
  const bars=D.map((d,i)=>{const h=Math.round(d.s/mx*H),x=10+i*41;return `<rect x="${x}" y="${H-h+10}" width="${bw}" height="${h}" rx="4" fill="var(--acc)"/><text x="${x+bw/2}" y="${H+26}" font-size="11" text-anchor="middle" fill="var(--muted)">${rpDay(d.a).slice(0,5)}</text><text x="${x+bw/2}" y="${H-h+6}" font-size="10" text-anchor="middle" fill="var(--ink)">${d.s?Math.round(d.s):''}</text>`}).join('');
  return `<div class="card"><b>${L('Last 7 days sales','গত ৭ দিনের বিক্রি')}</b><svg viewBox="0 0 ${W} ${H+34}" style="width:100%;margin-top:8px">${bars}</svg></div>`
  +`<div class="kp"><div><b>${money(sum(D,d=>d.s))}</b><span>${L('7-day sales','৭ দিনের বিক্রি')}</span></div><div><b class="${sum(D,d=>d.n)<0?'low':''}">${money(sum(D,d=>d.n))}</b><span>${L('7-day net profit','৭ দিনের নিট লাভ')}</span></div></div>`}
-function vSet(){return bkCard()+vSet0()}
+function vSet(){return accCard()+bkCard()+vSet0()}
 function vSet0(){const h=db.shop;return `<div class="card"><div class="fm"><select id="t_c">${O([['SAR','SAR'],['BDT','BDT']],db.cur)}</select>${I('t_n',L('Shop name','দোকানের নাম'))}${I('t_p',L('Phone','ফোন'),'tel')}${I('t_v',L('VAT number','ভ্যাট নম্বর'))}</div><button class="btn" onclick="saveSet()">${L('Save','সেভ করুন')}</button></div><div class="card"><b>${L('Reset','রিসেট')}</b><p style="margin:6px 0 0;font-size:16px;color:var(--muted)">${L('Erase all shop data on this device.','এই ডিভাইসের সব দোকানের তথ্য মুছে ফেলুন।')}</p><button class="btn danger" onclick="askReset()">${L('Reset all data','সব ডেটা রিসেট করুন')}</button></div>`}
 
 /* ---------- backup / restore ---------- */
@@ -1363,8 +1367,58 @@ function bkDo(){
  if(odEditId!==null)odEditEnd();if(sEditId!==null)sEditEnd();
  sv();closeM();say(L('Backup restored','ব্যাকআপ রিস্টোর হয়েছে'));shopRender()}
 function saveSet(){db.cur=$('t_c').value;db.shop={name:V('t_n')||db.shop.name,phone:V('t_p'),vat:V('t_v')};sv();say(L('Saved','সেভ হয়েছে'));shopRender()}
+/* ---------- Firebase login + cloud sync ---------- */
+/* Paste your Firebase web config values here (Project settings > Your apps > Config) */
+const FBCFG={apiKey:'AIzaSyDPhKhIHUbVM2Vg-N9Zw15HJCbhKjVLQDo',authDomain:'al-kahila-shop.firebaseapp.com',projectId:'al-kahila-shop',storageBucket:'al-kahila-shop.firebasestorage.app',messagingSenderId:'565251612573',appId:'1:565251612573:web:e899df65ef26122cf71974'};
+const CLOUD=!!(FBCFG.apiKey&&FBCFG.projectId&&window.firebase);
+const CID=Math.random().toString(36).slice(2);
+let fbA=null,fbD=null,fbUser=null,fbRef=null,fbUnsub=null,pushT=null,cloudMsg='',pendingRemote=false,booted=false;
+const gateShow=on=>$('gate').classList.toggle('on',on);
+const busyUI=()=>{const a=document.activeElement;return !!(a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName))||$('mdl').classList.contains('on')};
+function setCloudMsg(m){cloudMsg=m;const e=$('cl_m');if(e)e.textContent=m}
+function cloudInit(){
+ if(!CLOUD){gateShow(false);return}
+ try{firebase.initializeApp(FBCFG);fbA=firebase.auth();fbD=firebase.firestore()}catch(e){gateShow(false);return}
+ gateShow(true);
+ fbA.onAuthStateChanged(u=>{fbUser=u;if(u){gateShow(false);cloudStart()}else{cloudStop();gateShow(true)}if(cur==='set'&&!busyUI())shopRender()})}
+function cloudStart(){
+ fbRef=fbD.collection('shops').doc('main');
+ if(fbUnsub)fbUnsub();
+ fbUnsub=fbRef.onSnapshot(s=>{
+  if(!s.exists){if(!s.metadata.hasPendingWrites)cloudPushNow();return}
+  const d=s.data()||{};
+  if(s.metadata.hasPendingWrites||d.by===CID){setCloudMsg(L('Synced','সিঙ্ক হয়েছে')+' · '+tmf(d.ts||Date.now()));return}
+  let o=null;try{o=JSON.parse(d.data)}catch(e){}
+  if(!o||!Array.isArray(o.products)||!Array.isArray(o.sales)||!Array.isArray(o.exp))return;
+  if(!booted){try{localStorage.setItem(SK+'_prelocal',JSON.stringify(db))}catch(e){}}
+  booted=true;
+  db=Object.assign({products:[],sales:[],exp:[],cur:'SAR',shop:{name:'Al-Kahila Est.',phone:'',vat:''}},o);
+  try{localStorage.setItem(SK,JSON.stringify(db))}catch(e){}
+  setCloudMsg(L('Updated from cloud','ক্লাউড থেকে আপডেট')+' · '+tmf(d.ts||Date.now()));
+  if(busyUI())pendingRemote=true;else shopRender()
+ },e=>setCloudMsg('✖ '+(e&&e.code||'error')))}
+function cloudStop(){if(fbUnsub){fbUnsub();fbUnsub=null}fbRef=null;booted=false}
+function cloudPush(){if(!fbRef||!fbUser)return;clearTimeout(pushT);pushT=setTimeout(cloudPushNow,1500)}
+function cloudPushNow(){
+ if(!fbRef||!fbUser)return;
+ const s=JSON.stringify(db);
+ if(s.length>900000)say(L('Data is nearly at the cloud size limit','ডেটা ক্লাউডের সাইজ সীমার কাছে পৌঁছেছে'));
+ fbRef.set({data:s,ts:Date.now(),by:CID,email:fbUser.email||''}).then(()=>{booted=true;setCloudMsg(L('Synced','সিঙ্ক হয়েছে')+' · '+tmf(Date.now()))}).catch(e=>setCloudMsg('✖ '+(e&&e.code||'error')+' — '+L('will retry on next change','পরের পরিবর্তনে আবার চেষ্টা হবে')))}
+addEventListener('focusout',()=>{if(pendingRemote)setTimeout(()=>{if(pendingRemote&&!busyUI()){pendingRemote=false;shopRender()}},400)});
+addEventListener('online',()=>{if(fbUser)cloudPushNow()});
+function gateLogin(){
+ const e=$('g_e').value.trim(),p=$('g_p').value,m=$('g_m');
+ if(!e||!p){m.textContent='ইমেইল ও পাসওয়ার্ড দিন / Enter email and password';return}
+ m.textContent='…';
+ fbA.signInWithEmailAndPassword(e,p).then(()=>{$('g_p').value='';m.textContent=''}).catch(er=>{const c=er&&er.code||'';
+  m.textContent=c.includes('network')?'ইন্টারনেট নেই / No internet':(/invalid|wrong|not-found|credential/.test(c)?'ইমেইল বা পাসওয়ার্ড ভুল / Wrong email or password':'Error: '+c)})}
+function fbSignOut(){if(!fbA)return;clearTimeout(pushT);if(fbRef&&fbUser)cloudPushNow();fbA.signOut().then(()=>say(L('Signed out','সাইন আউট হয়েছে')))}
+function accCard(){
+ if(!CLOUD)return `<div class="card"><b>☁ ${L('Cloud sync','ক্লাউড সিঙ্ক')}</b><p style="margin:6px 0 0;font-size:16px;color:var(--muted)">${L('Not set up yet. Data is saved only on this device.','এখনো চালু হয়নি। ডেটা শুধু এই ফোনে সেভ আছে।')}</p></div>`;
+ return `<div class="card"><b>☁ ${L('Cloud sync','ক্লাউড সিঙ্ক')}</b><p style="margin:6px 0 0;font-size:16px">${esc(fbUser?fbUser.email:'—')}</p><p id="cl_m" style="margin:4px 0 0;font-size:15px;color:var(--muted)">${esc(cloudMsg)}</p><button class="btn ghost" onclick="cloudPushNow()">⟳ ${L('Sync now','এখনই সিঙ্ক করুন')}</button><button class="btn danger" onclick="fbSignOut()">${L('Sign out','সাইন আউট')}</button></div>`}
+function accOpen(){if(!CLOUD){say(L('Cloud login is not set up yet','ক্লাউড লগইন এখনো চালু হয়নি'));return}location.hash='shop-set'}
 const links=document.querySelectorAll('[data-route]');
-links.forEach(a=>a.addEventListener('click',e=>{if(a.dataset.route==='shop'){e.preventDefault();links.forEach(l=>l.classList.toggle('on',l===a));openShop();return}
+links.forEach(a=>a.addEventListener('click',e=>{if(a.dataset.route==='auth'){e.preventDefault();accOpen();return}if(a.dataset.route==='shop'){e.preventDefault();links.forEach(l=>l.classList.toggle('on',l===a));openShop();return}
  links.forEach(l=>l.classList.toggle('on',l===a));
  const t=$('toast');t.textContent='This section will be built in a later stage.';t.classList.add('on');clearTimeout(tm);tm=setTimeout(()=>t.classList.remove('on'),2600);
 }));
@@ -1377,7 +1431,7 @@ function fitName(){
  const fs=Math.min(100*avail/w*.96,innerHeight*.085,110);
  h.style.fontSize=Math.max(20,fs)+'px';
 }
-addEventListener('hashchange',route);route();render();setInterval(tick,250);
+cloudInit();addEventListener('hashchange',route);route();render();setInterval(tick,250);
 fitName();addEventListener('resize',fitName);
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitName);
 addEventListener('load',fitName);
