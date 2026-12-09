@@ -266,7 +266,7 @@ body.inshop #gate .tb{visibility:visible}
 .ic-moon{display:none}
 :root[data-theme="dark"] .ic-sun{display:none}
 :root[data-theme="dark"] .ic-moon{display:block}
-body.inshop .tb{visibility:hidden}
+
 .tzb{display:inline-flex;align-items:center;gap:6px;margin-top:min(10px,1.2vh);padding:6px 12px;border:0;border-radius:12px;background:transparent;color:#123D32;font:inherit;font-size:17px;font-weight:800;cursor:pointer}
 :root[data-theme="dark"] .tb,:root[data-theme="dark"] .tzb{color:#FFFFFF}
 .tzi{display:grid;place-items:center;width:1.2em;height:1.2em;line-height:1}
@@ -358,6 +358,15 @@ body.inshop .tb{visibility:hidden}
 #gate .btn{margin-top:14px;border:1px solid rgba(216,170,92,.7);border-radius:14px;background:linear-gradient(180deg,rgba(255,255,255,.12),transparent 65%),var(--b1bg);color:var(--b1fg);box-shadow:0 6px 16px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.14)}
 #gate .btn:active{background:linear-gradient(135deg,#E3BC70,#B8863B);color:#0A2A21;transform:translateY(1px) scale(.985)}
 #gate footer{width:100%;margin-top:auto;padding:14px 14px calc(env(safe-area-inset-bottom,0px) + 34px)}
+
+/* ===== v2: shared lang/theme buttons on every page, lighter chips, icon-only back ===== */
+body.inshop .tb{visibility:hidden}
+.tile i{background:#2F6E5A}
+:root[data-theme="dark"] .tile i{background:#ECF1ED}
+.bk,:root[data-theme="dark"] .bk{width:42px;height:42px;border-radius:12px;border:0;background:none;box-shadow:none}
+.bk{color:#123D32}
+:root[data-theme="dark"] .bk{color:#FFFFFF}
+.bk svg{width:26px;height:26px;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 </style>
 </head>
 <body>
@@ -427,7 +436,7 @@ body.inshop .tb{visibility:hidden}
  <b data-k="dn">Nayem Islam</b>
 </footer>
 
-<div class="shop" id="shop" role="dialog" aria-labelledby="shT"><div class="sh"><button class="bk" id="shBk" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="shT"></h2><span></span></div><div class="sb" id="shB"></div><footer><p data-k="dev">Developed &amp; Managed</p><p class="by" data-k="by">by</p><b data-k="dn">Nayem Islam</b></footer></div>
+<div class="shop" id="shop" role="dialog" aria-labelledby="shT"><div class="sh"><button class="bk" id="shBk" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></button><h2 id="shT"></h2><span></span></div><div class="sb" id="shB"></div><footer><p data-k="dev">Developed &amp; Managed</p><p class="by" data-k="by">by</p><b data-k="dn">Nayem Islam</b></footer></div>
 <div class="veil" id="veil"></div>
 <div class="panel" id="panel" role="dialog" aria-modal="true" aria-labelledby="ptitle">
  <h2 id="ptitle">Country / Time Zone</h2>
