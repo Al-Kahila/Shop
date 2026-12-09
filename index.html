@@ -309,6 +309,7 @@ body.inshop .tb{visibility:hidden}
 .mdl .mb p{font-size:17px}
 .mdl .mb input{font-size:17px}
 .mdl .mb p.low{color:#A83420}
+:root[data-theme="dark"] .mdl .mb p.low{color:#FFB4A2;font-weight:600}
 .toast{font-size:17px}
 .ev{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px dashed var(--line);font-size:17px}
 .ev-l{flex:1;min-width:0}
@@ -418,7 +419,7 @@ body.inshop .tb{visibility:hidden}
 </div>
 <div class="mdl" id="mdl"></div>
 <div class="toast" id="toast" role="status"></div>
-<div class="mdl" id="gate" style="z-index:990;background:var(--bgimg),var(--page)"><div class="mb"><h3>Al-Kahila Est.</h3><p>লগইন করুন / Sign in</p><input id="g_e" type="email" autocomplete="username" placeholder="Email / ইমেইল" style="margin-bottom:8px"><input id="g_p" type="password" autocomplete="current-password" placeholder="Password / পাসওয়ার্ড" onkeydown="if(event.key==='Enter')gateLogin()"><p class="low" id="g_m" style="margin:8px 0 0;min-height:1.2em"></p><button class="btn" onclick="gateLogin()">Sign in / লগইন</button></div></div>
+<div class="mdl" id="gate" style="z-index:990;background:var(--bgimg),var(--page)"><div class="mb"><h3>Al-Kahila Est.</h3><p>লগইন করুন / Sign in</p><input id="g_e" type="email" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="username" placeholder="Email / ইমেইল" style="margin-bottom:8px"><input id="g_p" type="password" autocomplete="current-password" placeholder="Password / পাসওয়ার্ড" onkeydown="if(event.key==='Enter')gateLogin()"><p class="low" id="g_m" style="margin:8px 0 0;min-height:1.2em"></p><button class="btn" onclick="gateLogin()">Sign in / লগইন</button></div></div>
 
 <script>
 const BTN={
