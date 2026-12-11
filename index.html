@@ -770,6 +770,82 @@ body.inshop>.lan,body.inshop>.sky{display:none}
 @media(max-height:700px){#gate .gwrap{padding-top:calc(env(safe-area-inset-top,0px) + 31vh)!important}#gate .gwrap::before{height:32vh;min-height:205px}#gate .g-logo .sp-palm{width:min(14vw,6.5vh,54px)!important;height:min(14vw,6.5vh,54px)!important}#gate .g-welcome{margin-top:14px!important;padding:7px 18px!important}#gate .g-welcome+.mb{margin-top:16px!important}#gate .mb{padding:18px 16px!important}}
 @media(prefers-reduced-motion:reduce){#gate .gwrap::before,#gate .g-logo,#gate .g-logo .sp-palm,#gate .g-logo .sp-palm *,#gate .g-logo .sp-ar,#gate .g-welcome,#gate .g-welcome::after,#gate .mb,#gate .mb .btn,#gate .mb .btn::after{animation:none!important}}
 
+
+/* ===== Login v4: splash-identical top shape, entry-triggered animation, ordered layout, softer card texture ===== */
+#gate{--gw:clamp(250px,36vh,560px)}
+/* animations wait (paused) until the sign-in page is actually visible */
+#gate:not(.play) *,#gate:not(.play) *::before,#gate:not(.play) *::after{animation-play-state:paused!important}
+/* page grain stays behind the content; the shape carries its own splash texture */
+:root:not([data-theme="dark"]) #gate::after{z-index:0!important}
+/* top shape: same layered texture + inner shadow as the splash shapes */
+:root:not([data-theme="dark"]) #gate .gwrap::before{height:var(--gw)!important;min-height:0!important;max-height:none!important;background-color:#0F5A45!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .55  0 0 0 0 .8  0 0 0 0 .7  2.4 0 0 0 -1.35'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .03  0 0 0 0 .14  0 0 0 0 .10  3.2 0 0 0 -1.2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),repeating-linear-gradient(0deg,rgba(4,30,22,.22) 0 1px,transparent 1px 4px),repeating-linear-gradient(90deg,rgba(4,30,22,.22) 0 1px,transparent 1px 4px),radial-gradient(circle at 30% 28%,rgba(255,255,255,.06) 0%,rgba(255,255,255,0) 45%),linear-gradient(160deg,#0F5A45 0%,#0F5A45 55%,#0B4636 100%)!important;background-size:200px 200px,200px 200px,auto,auto,100% 100%,100% 100%!important;background-blend-mode:normal!important}
+#gate .gwrap::after{content:"";position:absolute;z-index:-1;top:0;left:50%;translate:-50% 0;width:100vw;height:var(--gw);pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 260' preserveAspectRatio='none'%3E%3Cdefs%3E%3CclipPath id='c'%3E%3Cpath d='M0 0H400V166 C385 166 378 143 362 145 C340 147 337 190 313 194 C287 198 278 153 255 151 C231 149 225 187 202 198 C178 209 166 184 153 163 C140 142 126 140 111 151 C94 164 86 194 65 197 C42 200 31 169 18 160 C10 154 5 156 0 159Z'/%3E%3C/clipPath%3E%3Cfilter id='b' x='-20%25' y='-20%25' width='140%25' height='140%25'%3E%3CfeGaussianBlur stdDeviation='7'/%3E%3C/filter%3E%3C/defs%3E%3Cg clip-path='url(%23c)'%3E%3Cpath d='M0 0H400V166 C385 166 378 143 362 145 C340 147 337 190 313 194 C287 198 278 153 255 151 C231 149 225 187 202 198 C178 209 166 184 153 163 C140 142 126 140 111 151 C94 164 86 194 65 197 C42 200 31 169 18 160 C10 154 5 156 0 159Z' fill='none' stroke='%23031A13' stroke-opacity='.62' stroke-width='20' filter='url(%23b)'/%3E%3C/g%3E%3C/svg%3E") 0 0/100% 100% no-repeat;will-change:transform;animation:gateWaveDrop 1.6s .12s cubic-bezier(.16,1,.3,1) both}
+/* order: shape -> small gap -> logo -> Welcome -> sign-in card -> name at the very bottom */
+#gate .gwrap{padding-top:calc(var(--gw)*.79 + 22px)!important}
+#gate .gtop{margin:0!important;flex:0 0 auto}
+#gate footer{margin-top:auto!important}
+/* card: texture much lighter, every other effect unchanged */
+:root:not([data-theme="dark"]) #gate .mb{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .06  0 0 0 0 .22  0 0 0 0 .16  .5 0 0 0 -.2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),linear-gradient(145deg,#FFFFFF 0%,#F4F9F6 100%)!important;background-size:200px 200px,100% 100%!important}
+/* sign-in button keeps its original look (grain that came from the page overlay is now on the button itself) */
+:root:not([data-theme="dark"]) #gate .mb .btn{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .06  0 0 0 0 .22  0 0 0 0 .16  1.2 0 0 0 -.45'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),repeating-linear-gradient(0deg,rgba(15,90,69,.05) 0 1px,transparent 1px 4px),repeating-linear-gradient(90deg,rgba(15,90,69,.05) 0 1px,transparent 1px 4px),linear-gradient(180deg,rgba(255,255,255,.32),rgba(255,255,255,0) 58%),repeating-linear-gradient(0deg,rgba(111,76,0,.035) 0 1px,transparent 1px 4px),linear-gradient(135deg,#FFE27A 0%,#FFD54F 52%,#F3BD32 100%)!important;background-size:200px 200px,auto,auto,auto,auto,auto!important}
+@media(max-height:700px){#gate{--gw:clamp(205px,32vh,560px)}}
+@media(prefers-reduced-motion:reduce){#gate .gwrap::after{animation:none!important}}
+
+/* ===== v5 ===== */
+/* splash shapes: drawn above the page grain, so they look exactly like the sign-in wave */
+#splash .sp-blob{z-index:3!important}
+#splash .sp-slide{z-index:4!important}
+
+/* sign-in: language button removed (it stays on the next page) */
+#gLang{display:none!important}
+
+/* sign-in: everything sized from the screen height so the page fits without scrolling */
+#gate{--gw:clamp(130px,29vh,420px)}
+#gate .gwrap::before,#gate .gwrap::after{height:var(--gw)!important;min-height:0!important;max-height:none!important}
+#gate .gwrap{padding-top:calc(var(--gw)*.79 + min(20px,2.4vh))!important;padding-bottom:0!important}
+#gate .gtop{padding:0!important;margin:0!important;flex:0 0 auto}
+#gate .g-logo{gap:min(5px,.7vh)!important}
+#gate .g-logo .sp-palm{width:min(17vw,7vh,66px)!important;height:min(17vw,7vh,66px)!important}
+#gate .g-logo .sp-ar{font-size:min(6vw,2.9vh,29px)!important}
+#gate footer{flex:none;padding:min(10px,1.2vh) 14px calc(env(safe-area-inset-bottom,0px) + min(22px,2.6vh))!important}
+
+/* Welcome: no card, only a light glint sweeping over the text */
+#gate .g-welcome{display:block!important;overflow:visible!important;margin:min(2.2vh,20px) 0 0!important;padding:0 2px!important;border:0!important;border-radius:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background-color:#0F5A45!important;background-image:linear-gradient(105deg,transparent 0%,transparent 40%,rgba(255,255,255,.55) 46%,#FFFFFF 50%,rgba(255,255,255,.55) 54%,transparent 60%,transparent 100%)!important;background-size:260% 100%!important;background-repeat:no-repeat!important;background-position:130% 0;-webkit-background-clip:text!important;background-clip:text!important;-webkit-text-fill-color:transparent;color:transparent!important;text-shadow:none!important;font-size:min(6.2vw,3.2vh,28px)!important;animation:welcomeFade .9s 1.9s cubic-bezier(.22,.8,.2,1) both,welcomeGlint 3.4s 2.8s ease-in-out infinite!important}
+#gate .g-welcome::after{display:none!important}
+:root[data-theme="dark"] #gate .g-welcome{background-color:#F3F8F4!important;background-image:linear-gradient(105deg,transparent 0%,transparent 40%,rgba(255,255,255,.55) 46%,#FFFFFF 50%,rgba(255,255,255,.55) 54%,transparent 60%,transparent 100%)!important}
+@keyframes welcomeFade{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes welcomeGlint{0%{background-position:130% 0}55%,100%{background-position:-30% 0}}
+
+/* sign-in card: white outer shadow removed; same inset neumorphism as the Email / Password boxes */
+#gate .g-welcome+.mb{margin-top:min(3vh,28px)!important}
+#gate .mb{padding:clamp(12px,2.3vh,24px) 20px!important}
+:root:not([data-theme="dark"]) #gate .mb{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .06  0 0 0 0 .22  0 0 0 0 .16  .5 0 0 0 -.2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),linear-gradient(145deg,#EAF2ED,#F8FBF9)!important;background-size:200px 200px,100% 100%!important;border:1px solid #E0EBE4!important;box-shadow:inset 5px 5px 11px rgba(15,70,52,.13),inset -5px -5px 11px rgba(255,255,255,.98),0 1px 0 rgba(255,255,255,.85)!important}
+:root[data-theme="dark"] #gate .mb{box-shadow:inset 5px 5px 10px rgba(0,0,0,.28),inset -4px -4px 9px rgba(255,255,255,.035)!important}
+#gate .mb h3{font-size:min(21px,2.8vh)!important;margin:0 0 min(7px,.8vh)!important}
+#gate .mb p{font-size:min(16px,2.1vh)!important;margin-bottom:min(15px,1.6vh)!important}
+#gate .mb p.low{margin:min(6px,.8vh) 0 0!important;min-height:1.1em!important;font-size:min(14px,1.9vh)!important}
+#gate .mb input{height:clamp(40px,6.2vh,52px)!important;padding:0 15px!important;font-size:min(17px,2.3vh)!important}
+#gate .mb .btn{margin-top:min(14px,1.6vh)!important;min-height:clamp(40px,5.8vh,50px)!important}
+@media(prefers-reduced-motion:reduce){#gate .g-welcome{animation:none!important;background-position:50% 0}}
+
+/* v6: Sign in button gets the very same inset neumorphism as the Email / Password boxes (colour + texture unchanged) */
+#gate .mb .btn{border:1px solid #E0EBE4!important;box-shadow:inset 5px 5px 11px rgba(15,70,52,.13),inset -5px -5px 11px rgba(255,255,255,.98),0 1px 0 rgba(255,255,255,.85)!important}
+:root[data-theme="dark"] #gate .mb .btn{border-color:#285846!important;box-shadow:inset 5px 5px 10px rgba(0,0,0,.28),inset -4px -4px 9px rgba(255,255,255,.035)!important}
+
+/* v7: Sign in button edge effect = the green shape's inner shadow (all four sides), scaled to the button size */
+#gate .mb .btn,:root[data-theme="dark"] #gate .mb .btn{border:0!important;box-shadow:inset 0 0 12px 1px rgba(3,26,19,.60),inset 0 0 4px rgba(3,26,19,.45),inset 3px -3px 9px rgba(255,255,255,.07)!important}
+
+/* v8: fresher, deeper yellow with texture; edge shadow lighter so it no longer looks black */
+:root:not([data-theme="dark"]) #gate .mb .btn,:root[data-theme="dark"] #gate .mb .btn{background-color:#FFC400!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45  0 0 0 0 .28  0 0 0 0 0  1.3 0 0 0 -.5'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),repeating-linear-gradient(0deg,rgba(120,70,0,.07) 0 1px,transparent 1px 4px),repeating-linear-gradient(90deg,rgba(120,70,0,.07) 0 1px,transparent 1px 4px),linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,0) 55%),linear-gradient(135deg,#FFD21F 0%,#FFC400 50%,#F5A800 100%)!important;background-size:200px 200px,auto,auto,auto,auto!important;box-shadow:inset 0 0 10px 1px rgba(110,60,0,.30),inset 0 0 3px rgba(110,60,0,.22),inset 3px -3px 8px rgba(255,255,255,.10)!important}
+
+/* v9: button colour = the app's yellow (#FFD54F, as on Backup / Save), texture kept */
+:root:not([data-theme="dark"]) #gate .mb .btn,:root[data-theme="dark"] #gate .mb .btn{background-color:#FFDB5C!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .55  0 0 0 0 .36  0 0 0 0 .05  .9 0 0 0 -.38'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),repeating-linear-gradient(0deg,rgba(120,80,0,.045) 0 1px,transparent 1px 4px),repeating-linear-gradient(90deg,rgba(120,80,0,.045) 0 1px,transparent 1px 4px),linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,0) 55%),linear-gradient(135deg,#FFDB5C 0%,#FFDB5C 100%)!important;background-size:200px 200px,auto,auto,auto,auto!important;box-shadow:inset 0 0 10px 1px rgba(110,70,0,.24),inset 0 0 3px rgba(110,70,0,.18),inset 3px -3px 8px rgba(255,255,255,.10)!important}
+
+/* v10: button texture = same grain pattern, weave and tile size as the page/shape grain, tinted warm so the yellow stays fresh */
+:root:not([data-theme="dark"]) #gate .mb .btn{isolation:isolate;background-color:#FFE680!important;background-image:linear-gradient(135deg,#FFE782,#FFE274)!important;background-size:auto!important}
+:root:not([data-theme="dark"]) #gate .mb .btn::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .40  0 0 0 0 .26  0 0 0 0 .02  1.5 0 0 0 -.54'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),repeating-linear-gradient(0deg,rgba(90,50,0,.06) 0 1px,transparent 1px 4px),repeating-linear-gradient(90deg,rgba(90,50,0,.06) 0 1px,transparent 1px 4px);background-size:200px 200px,auto,auto}
+/* sign-in footer: Design & Developed / by / NAYEM ISLAM */
+#gate footer b[lang="en"]{text-transform:uppercase}
 </style>
 </head>
 <body>
@@ -916,13 +992,13 @@ body.inshop>.lan,body.inshop>.sky{display:none}
 </div>
 <div class="mdl" id="mdl"></div>
 <div class="toast" id="toast" role="status"></div>
-<div class="mdl" id="gate"><div class="khatam" aria-hidden="true"></div><div class="palmbg" aria-hidden="true"></div><i class="corner c1"></i><i class="corner c2"></i><i class="corner c3"></i><i class="corner c4"></i><button class="tb" id="gLang" aria-label="Language"></button><div class="gwrap"><div class="gtop"><div class="sp-logo g-logo"><div class="sp-plate"><svg class="sp-palm" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 38V19M17 34h6M17.5 29h5M18 24h4M12 38h16"/><path d="M20 18C14 10 8 11 3 16M20 18C16 9 11 5 5 7M20 18C19 10 19 6 20 2M20 18C24 9 29 5 35 7M20 18C26 10 32 11 37 16"/><circle cx="17.6" cy="20.5" r="1.2"/><circle cx="22.4" cy="20.5" r="1.2"/></svg></div><p class="sp-ar" lang="ar" dir="rtl">مؤسسة الكحيلة</p></div><h2 class="g-welcome" lang="en" dir="ltr">Welcome</h2><div class="mb"><h3 data-k="gt">Sign in</h3><p data-k="gs">Sign in to continue</p><input id="g_e" type="email" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="username" placeholder="Email" style="margin-bottom:8px"><input id="g_p" type="password" autocomplete="current-password" placeholder="Password" onkeydown="if(event.key==='Enter')gateLogin()"><p class="low" id="g_m" style="margin:8px 0 0;min-height:1.2em"></p><button class="btn" data-k="gb" onclick="gateLogin()">Sign in</button></div></div><footer><p data-k="dev">Developed &amp; Managed</p><p class="by" data-k="by">by</p><b data-k="dn">Nayem Islam</b></footer></div></div>
+<div class="mdl" id="gate"><div class="khatam" aria-hidden="true"></div><div class="palmbg" aria-hidden="true"></div><i class="corner c1"></i><i class="corner c2"></i><i class="corner c3"></i><i class="corner c4"></i><button class="tb" id="gLang" aria-label="Language"></button><div class="gwrap"><div class="gtop"><div class="sp-logo g-logo"><div class="sp-plate"><svg class="sp-palm" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 38V19M17 34h6M17.5 29h5M18 24h4M12 38h16"/><path d="M20 18C14 10 8 11 3 16M20 18C16 9 11 5 5 7M20 18C19 10 19 6 20 2M20 18C24 9 29 5 35 7M20 18C26 10 32 11 37 16"/><circle cx="17.6" cy="20.5" r="1.2"/><circle cx="22.4" cy="20.5" r="1.2"/></svg></div><p class="sp-ar" lang="ar" dir="rtl">مؤسسة الكحيلة</p></div><h2 class="g-welcome" lang="en" dir="ltr">Welcome</h2><div class="mb"><h3 data-k="gt">Sign in</h3><p data-k="gs">Sign in to continue</p><input id="g_e" type="email" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="username" placeholder="Email" style="margin-bottom:8px"><input id="g_p" type="password" autocomplete="current-password" placeholder="Password" onkeydown="if(event.key==='Enter')gateLogin()"><p class="low" id="g_m" style="margin:8px 0 0;min-height:1.2em"></p><button class="btn" data-k="gb" onclick="gateLogin()">Sign in</button></div></div><footer><p data-k="gdv">Design &amp; Developed</p><p class="by" data-k="gby">by</p><b data-k="dn">Nayem Islam</b></footer></div></div>
 
 <script>
 const BTN={
- ar:{shop:'المحل',factory:'المصنع',auth:'تسجيل الدخول / إنشاء حساب',dev:'تطوير وإدارة',by:'بواسطة',dn:'النعيم اسلام',dir:'rtl',gt:'تسجيل الدخول',gs:'سجّل الدخول للمتابعة',ge:'البريد الإلكتروني',gp:'كلمة المرور',gb:'دخول',m1:'أدخل البريد الإلكتروني وكلمة المرور',m2:'البريد الإلكتروني أو كلمة المرور غير صحيحة',m3:'لا يوجد اتصال بالإنترنت'},
- en:{shop:'Shop',factory:'Factory',auth:'Sign in / Sign up',dev:'Developed & Managed',by:'by',dn:'Nayem Islam',dir:'ltr',gt:'Sign in',gs:'Sign in to continue',ge:'Email',gp:'Password',gb:'Sign in',m1:'Enter email and password',m2:'Wrong email or password',m3:'No internet'},
- bn:{shop:'দোকান',factory:'কারখানা',auth:'সাইন ইন / সাইন আপ',dev:'তৈরি ও পরিচালনায়',by:'',dn:'নাঈম ইসলাম',dir:'ltr',gt:'সাইন ইন',gs:'চালিয়ে যেতে সাইন ইন করুন',ge:'ইমেইল',gp:'পাসওয়ার্ড',gb:'সাইন ইন',m1:'ইমেইল ও পাসওয়ার্ড দিন',m2:'ইমেইল বা পাসওয়ার্ড ভুল',m3:'ইন্টারনেট নেই'}
+ ar:{shop:'المحل',factory:'المصنع',auth:'تسجيل الدخول / إنشاء حساب',dev:'تطوير وإدارة',by:'بواسطة',dn:'النعيم اسلام',gdv:'تصميم وتطوير',gby:'بواسطة',dir:'rtl',gt:'تسجيل الدخول',gs:'سجّل الدخول للمتابعة',ge:'البريد الإلكتروني',gp:'كلمة المرور',gb:'دخول',m1:'أدخل البريد الإلكتروني وكلمة المرور',m2:'البريد الإلكتروني أو كلمة المرور غير صحيحة',m3:'لا يوجد اتصال بالإنترنت'},
+ en:{shop:'Shop',factory:'Factory',auth:'Sign in / Sign up',dev:'Developed & Managed',by:'by',dn:'Nayem Islam',gdv:'Design & Developed',gby:'by',dir:'ltr',gt:'Sign in',gs:'Sign in to continue',ge:'Email',gp:'Password',gb:'Sign in',m1:'Enter email and password',m2:'Wrong email or password',m3:'No internet'},
+ bn:{shop:'দোকান',factory:'কারখানা',auth:'সাইন ইন / সাইন আপ',dev:'তৈরি ও পরিচালনায়',by:'',dn:'নাঈম ইসলাম',gdv:'ডিজাইন ও ডেভেলপ',gby:'',dir:'ltr',gt:'সাইন ইন',gs:'চালিয়ে যেতে সাইন ইন করুন',ge:'ইমেইল',gp:'পাসওয়ার্ড',gb:'সাইন ইন',m1:'ইমেইল ও পাসওয়ার্ড দিন',m2:'ইমেইল বা পাসওয়ার্ড ভুল',m3:'ইন্টারনেট নেই'}
 };
 const ZONES=[['SA','Asia/Riyadh'],['AE','Asia/Dubai'],['KW','Asia/Kuwait'],['QA','Asia/Qatar'],['BH','Asia/Bahrain'],['OM','Asia/Muscat'],['YE','Asia/Aden'],['IQ','Asia/Baghdad'],['JO','Asia/Amman'],['EG','Africa/Cairo'],['TR','Europe/Istanbul'],['BD','Asia/Dhaka'],['IN','Asia/Kolkata'],['PK','Asia/Karachi'],['NP','Asia/Kathmandu'],['LK','Asia/Colombo'],['MY','Asia/Kuala_Lumpur'],['SG','Asia/Singapore'],['ID','Asia/Jakarta'],['GB','Europe/London'],['US','America/New_York']];
 const $=id=>document.getElementById(id);
@@ -1973,6 +2049,17 @@ new MutationObserver(s).observe(document.documentElement,{attributes:true,attrib
  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fit);
  setTimeout(fit,400);setTimeout(fit,1500);
 })();
+</script>
+<script>
+/* restart the sign-in animations every time the page really appears (after splash / after sign-out) */
+(function(){var g=document.getElementById('gate');if(!g)return;
+function busy(){var s=document.getElementById('splash');return !!s&&!s.classList.contains('out')}
+function sync(){
+ if(g.classList.contains('on')){if(!busy()&&!g.classList.contains('play'))requestAnimationFrame(function(){g.classList.add('play')})}
+ else if(g.classList.contains('play'))g.classList.remove('play')}
+new MutationObserver(sync).observe(g,{attributes:true,attributeFilter:['class']});
+var s=document.getElementById('splash');if(s)new MutationObserver(sync).observe(s,{attributes:true,attributeFilter:['class']});
+sync()})();
 </script>
 </body>
 </html>
