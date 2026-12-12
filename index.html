@@ -1984,7 +1984,7 @@ const sBack=(pid,s,c)=>{const o=sOld();return o?sum(itemsOf(o).filter(i=>i.pid==
 const SDOTS=id=>`<button class="dots" onclick="event.stopPropagation();sMenu(${id})" aria-label="Menu">⋮</button>`;
 function stockBack(b){itemsOf(b).forEach(i=>{if(i.pid==null)return;const p=db.products.find(x=>x.id===i.pid),v=p&&p.v.find(x=>x.s===i.s&&x.c===i.c);if(v)v.q+=i.q})}
 function sMenu(id){const b=db.sales.find(x=>x.id===id);if(!b)return;
- $('mdl').innerHTML=`<div class="mb"><h3>${esc(saleNo(b))} · ${money(b.total)}</h3><button class="btn" onclick="closeM();shareBill(db.sales.find(x=>x.id===${id}))">🧾 ${L('Share bill','বিল শেয়ার')}</button><button class="btn" onclick="closeM();sEdit(${id})">✎ ${L('Edit','এডিট')}</button><button class="btn danger" onclick="sAskDel(${id})">🗑 ${L('Delete','ডিলিট')}</button><button class="btn ghost" onclick="closeM()">${L('Cancel','বাতিল')}</button></div>`;
+ $('mdl').innerHTML=`<div class="mb"><h3>${esc(saleNo(b))} · ${money(b.total)}</h3><button class="btn" onclick="closeM();shareBill(db.sales.find(x=>x.id===${id}))">🧾 ${L('Share bill','বিল শেয়ার')}</button><button class="btn" onclick="closeM();shareBill(db.sales.find(x=>x.id===${id}),true)">⬇ ${L('Save bill image','বিলের ছবি সেভ')}</button><button class="btn" onclick="closeM();sEdit(${id})">✎ ${L('Edit','এডিট')}</button><button class="btn danger" onclick="sAskDel(${id})">🗑 ${L('Delete','ডিলিট')}</button><button class="btn ghost" onclick="closeM()">${L('Cancel','বাতিল')}</button></div>`;
  $('mdl').classList.add('on')}
 function sEdit(id){const b=db.sales.find(x=>x.id===id);if(!b||b.order)return;
  const its=itemsOf(b);if(its.some(i=>i.pid==null)){say(L('This old bill cannot be edited','এই পুরনো বিল এডিট করা যাবে না'));return}
@@ -2170,7 +2170,7 @@ function saleConfirm(c,n,h){
  $('mdl').classList.add('on')}
 function saleDone(b,upd){
  $('mdl').innerHTML=`<div class="mb"><h3 style="margin-bottom:6px">✔ ${upd?L('Sale updated','বিক্রি আপডেট হয়েছে'):L('Sale saved','বিক্রি সেভ হয়েছে')}</h3><p style="margin:0 0 14px">${money(b.total)}${b.due>0?' · '+L('Due','বাকি')+' '+money(b.due):''}</p>`
-  +`<button class="btn apb" style="width:100%" onclick="shareBill()">${L('Share bill','বিল শেয়ার')}</button><button class="btn apb" style="width:100%;margin-top:10px" onclick="closeM()">${L('Close','বন্ধ করুন')}</button></div>`;
+  +`<button class="btn apb" style="width:100%" onclick="shareBill()">${L('Share bill','বিল শেয়ার')}</button><button class="btn apb" style="width:100%;margin-top:10px" onclick="shareBill(null,true)">${L('Save image','ছবি সেভ করুন')}</button><button class="btn apb" style="width:100%;margin-top:10px" onclick="closeM()">${L('Close','বন্ধ করুন')}</button></div>`;
  $('mdl').classList.add('on')}
 const holdTot=h=>Math.max(0,sum(h.d.items,it=>lineOf(it).t)-(+h.d.bd||0));
 function holdBill(){
@@ -2368,16 +2368,16 @@ function receiptCanvas(b){
  f.save();f.beginPath();f.moveTo(16,16);for(let a=16;a<W+16;a+=10){f.lineTo(a+5,10);f.lineTo(a+10,16)}f.lineTo(W+16,H+16);for(let a=W+16;a>16;a-=10){f.lineTo(a-5,H+22);f.lineTo(a-10,H+16)}f.closePath();f.clip();
  f.drawImage(cv,0,0,W*S,H*S,16,16,W,H);f.restore();
  return F}
-async function shareBill(b){
+async function shareBill(b,saveOnly){
  b=b&&b.id?b:bill;if(!b)return;
  try{await document.fonts.ready}catch(e){}
  let cv;try{cv=receiptCanvas(b)}catch(e){say(L('Could not make the bill image','বিলের ছবি বানানো যায়নি'));return}
  cv.toBlob(async bl=>{
   if(!bl){say(L('Could not make the bill image','বিলের ছবি বানানো যায়নি'));return}
-  const name='bill-'+saleNo(b).replace(/\s+/g,'')+'.png',file=new File([bl],name,{type:'image/png'});
-  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:(db.shop&&db.shop.name)||'Bill'});return}}catch(e){if(e&&e.name==='AbortError')return}
+  const dd=new Date(b.ts),z=n=>String(n).padStart(2,'0'),name='Bill_'+dd.getFullYear()+z(dd.getMonth()+1)+z(dd.getDate())+'_'+z(dd.getHours())+z(dd.getMinutes())+(b.memo?'_'+String(b.memo).replace(/[^A-Za-z0-9-]/g,''):'')+'.png',file=new File([bl],name,{type:'image/png'});
+  try{if(!saveOnly&&navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:(db.shop&&db.shop.name)||'Bill'});return}}catch(e){if(e&&e.name==='AbortError')return}
   const u=URL.createObjectURL(bl),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);
-  say(L('Bill image saved','বিলের ছবি সেভ হয়েছে'))
+  say(L('Bill image saved to downloads','বিলের ছবি ডাউনলোডে সেভ হয়েছে'))
  },'image/png')}
 const SZ=Array.from({length:22},(_,i)=>String(20+2*i));
 let dr={cols:[],act:-1,sel:null,src:'s',n:1};
