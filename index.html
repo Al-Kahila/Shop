@@ -1984,7 +1984,7 @@ const sBack=(pid,s,c)=>{const o=sOld();return o?sum(itemsOf(o).filter(i=>i.pid==
 const SDOTS=id=>`<button class="dots" onclick="event.stopPropagation();sMenu(${id})" aria-label="Menu">⋮</button>`;
 function stockBack(b){itemsOf(b).forEach(i=>{if(i.pid==null)return;const p=db.products.find(x=>x.id===i.pid),v=p&&p.v.find(x=>x.s===i.s&&x.c===i.c);if(v)v.q+=i.q})}
 function sMenu(id){const b=db.sales.find(x=>x.id===id);if(!b)return;
- $('mdl').innerHTML=`<div class="mb"><h3>${esc(saleNo(b))} · ${money(b.total)}</h3><button class="btn" onclick="closeM();shareBill(db.sales.find(x=>x.id===${id}))">🧾 ${L('Share bill','বিল শেয়ার')}</button><button class="btn" onclick="closeM();shareBill(db.sales.find(x=>x.id===${id}),true)">⬇ ${L('Save bill image','বিলের ছবি সেভ')}</button><button class="btn" onclick="closeM();sEdit(${id})">✎ ${L('Edit','এডিট')}</button><button class="btn danger" onclick="sAskDel(${id})">🗑 ${L('Delete','ডিলিট')}</button><button class="btn ghost" onclick="closeM()">${L('Cancel','বাতিল')}</button></div>`;
+ $('mdl').innerHTML=`<div class="mb"><h3>${esc(saleNo(b))} · ${money(b.total)}</h3><button class="btn" onclick="billAsk(${id},false)">🧾 ${L('Share bill','বিল শেয়ার')}</button><button class="btn" onclick="billAsk(${id},true)">⬇ ${L('Save bill image','বিলের ছবি সেভ')}</button><button class="btn" onclick="closeM();sEdit(${id})">✎ ${L('Edit','এডিট')}</button><button class="btn danger" onclick="sAskDel(${id})">🗑 ${L('Delete','ডিলিট')}</button><button class="btn ghost" onclick="closeM()">${L('Cancel','বাতিল')}</button></div>`;
  $('mdl').classList.add('on')}
 function sEdit(id){const b=db.sales.find(x=>x.id===id);if(!b||b.order)return;
  const its=itemsOf(b);if(its.some(i=>i.pid==null)){say(L('This old bill cannot be edited','এই পুরনো বিল এডিট করা যাবে না'));return}
@@ -2170,7 +2170,7 @@ function saleConfirm(c,n,h){
  $('mdl').classList.add('on')}
 function saleDone(b,upd){
  $('mdl').innerHTML=`<div class="mb"><h3 style="margin-bottom:6px">✔ ${upd?L('Sale updated','বিক্রি আপডেট হয়েছে'):L('Sale saved','বিক্রি সেভ হয়েছে')}</h3><p style="margin:0 0 14px">${money(b.total)}${b.due>0?' · '+L('Due','বাকি')+' '+money(b.due):''}</p>`
-  +`<button class="btn apb" style="width:100%" onclick="shareBill()">${L('Share bill','বিল শেয়ার')}</button><button class="btn apb" style="width:100%;margin-top:10px" onclick="shareBill(null,true)">${L('Save image','ছবি সেভ করুন')}</button><button class="btn apb" style="width:100%;margin-top:10px" onclick="closeM()">${L('Close','বন্ধ করুন')}</button></div>`;
+  +`<button class="btn apb" style="width:100%" onclick="billAsk(null,false)">${L('Share bill','বিল শেয়ার')}</button><button class="btn apb" style="width:100%;margin-top:10px" onclick="billAsk(null,true)">${L('Save image','ছবি সেভ করুন')}</button><button class="btn apb" style="width:100%;margin-top:10px" onclick="closeM()">${L('Close','বন্ধ করুন')}</button></div>`;
  $('mdl').classList.add('on')}
 const holdTot=h=>Math.max(0,sum(h.d.items,it=>lineOf(it).t)-(+h.d.bd||0));
 function holdBill(){
@@ -2306,18 +2306,22 @@ function billText(b){
  .concat(['------------',b.sub!=null?L('Subtotal','সাবটোটাল')+': '+money(b.sub):'',b.bdisc?L('Bill discount','বিল ডিস্কাউন্ট')+': '+money(b.bdisc):'',b.adj?L('Adjustment','সমন্বয়')+': '+(b.adj>0?'+':'−')+money(Math.abs(b.adj)):'','Total: '+money(b.total),'Paid: '+money(b.paid),b.due>0?'Due: '+money(b.due):'',b.cn?'Customer: '+b.cn+' '+b.cp:'']).filter(Boolean).join('\n');
 }
 /* ===== Receipt image (POS-slip style) : drawn on a canvas, shared as PNG ===== */
-const RCF="'Hind Siliguri','Noto Sans Bengali','Noto Sans',system-ui,sans-serif";
-function receiptCanvas(b){
+const RCF="'Hind Siliguri','Noto Sans Bengali','Noto Sans','Noto Naskh Arabic','Noto Sans Arabic','Amiri',system-ui,sans-serif";
+const PAYAR={cash:['Cash','نقداً'],sebaka:['Sebaka','سيباكا'],card:['Card','بطاقة'],transfer:['Bank / Mobile transfer','تحويل بنكي / موبايل']};
+function recNo(b,AR){const k=dkey(b.ts),ord=!!b.order,a=db.sales.filter(x=>dkey(x.ts)===k&&!x.order===!ord).sort((p,q)=>p.ts-q.ts);return (ord?(AR?'تسليم طلب':'Order Delivered'):(AR?'فاتورة':'Sale'))+'-'+String(a.findIndex(x=>x.id===b.id)+1).padStart(2,'0')}
+function receiptCanvas(b,lang){
+ const AR=lang==='ar',Lr=(e,a)=>AR?a:e;
  const W=380,P=22,S=2,I=itemsOf(b),h=db.shop||{},cv=document.createElement('canvas');cv.width=W*S;cv.height=4000*S;
  const x=cv.getContext('2d');x.scale(S,S);x.textBaseline='alphabetic';
  let y=0;const INK='#1b2b24',MUT='#5b6b63',LN='#b9c4be';
  const font=(sz,w)=>x.font=(w||400)+' '+sz+'px '+RCF;
- const T=(t,px,py,o)=>{o=o||{};font(o.sz||15,o.w);x.fillStyle=o.c||INK;x.textAlign=o.a||'left';x.fillText(String(t),px,py)};
+ if(AR)x.direction='rtl';
+ const T=(t,px,py,o)=>{o=o||{};font(o.sz||15,o.w);x.fillStyle=o.c||INK;let al=o.a||'left';if(AR&&al!=='center'){px=W-px;al=al==='left'?'right':'left'}x.textAlign=al;x.fillText(String(t),px,py)};
  const wrap=(t,mw,o)=>{font(o.sz,o.w);const out=[];String(t).split('\n').forEach(par=>{let ln='';par.split(' ').forEach(w=>{const tr=ln?ln+' '+w:w;if(x.measureText(tr).width>mw&&ln){out.push(ln);ln=w}else ln=tr});out.push(ln)});return out};
  const dash=()=>{x.strokeStyle=LN;x.setLineDash([4,3]);x.lineWidth=1;x.beginPath();x.moveTo(P,y);x.lineTo(W-P,y);x.stroke();x.setLineDash([]);y+=14};
  const row=(a,bv,o)=>{o=o||{};T(a,P,y,{sz:o.sz||15,w:o.w,c:o.c});T(bv,W-P,y,{sz:o.sz||15,w:o.w||600,c:o.vc||o.c,a:'right'});y+=(o.gap||22)};
  const m=n=>(+n||0).toLocaleString('en-US',{maximumFractionDigits:2});
- const cur=db.cur||'';
+ const cur=AR&&db.cur==='SAR'?'ر.س':(db.cur||'');
  /* paper */
  x.fillStyle='#EDF1EE';x.fillRect(0,0,W,4000);
  x.fillStyle='#fff';x.fillRect(0,0,W,4000);
@@ -2326,39 +2330,39 @@ function receiptCanvas(b){
  wrap(h.name||'',W-2*P,{sz:24,w:700}).forEach(l=>{T(l,W/2,y,{sz:24,w:700,a:'center',c:'#0F5A45'});y+=28});
  if(h.phone){T(h.phone,W/2,y,{sz:14,a:'center',c:MUT});y+=20}
  if(h.addr){wrap(h.addr,W-2*P,{sz:13}).forEach(l=>{T(l,W/2,y,{sz:13,a:'center',c:MUT});y+=18})}
- if(h.vat){T('VAT: '+h.vat,W/2,y,{sz:13,a:'center',c:MUT});y+=18}
+ if(h.vat){T(Lr('VAT: ','الرقم الضريبي: ')+h.vat,W/2,y,{sz:13,a:'center',c:MUT});y+=18}
  y+=8;dash();
- T(L('SALES RECEIPT','বিক্রয় রসিদ'),W/2,y+4,{sz:16,w:700,a:'center'});y+=24;dash();
+ T(Lr('SALES RECEIPT','فاتورة بيع'),W/2,y+4,{sz:16,w:700,a:'center'});y+=24;dash();
  /* meta */
  const dt=new Date(b.ts);
- row(L('Bill no.','বিল নং'),(b.memo?'#'+b.memo+' · ':'')+saleNo(b),{sz:14,gap:20});
- row(L('Date','তারিখ'),dt.toLocaleDateString('en-GB')+'  '+dt.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}),{sz:14,gap:20});
- if(b.cn||b.cp)row(L('Customer','কাস্টমার'),[b.cn,b.cp].filter(Boolean).join(' · '),{sz:14,gap:20});
+ row(Lr('Bill no.','رقم الفاتورة'),(b.memo?'#'+b.memo+' · ':'')+recNo(b,AR),{sz:14,gap:20});
+ row(Lr('Date','التاريخ'),dt.toLocaleDateString('en-GB')+'  '+dt.toLocaleTimeString('en-US',{hour:AR?'2-digit':'numeric',minute:'2-digit',hour12:!AR}),{sz:14,gap:20});
+ if(b.cn||b.cp)row(Lr('Customer','العميل'),[b.cn,b.cp].filter(Boolean).join(' · '),{sz:14,gap:20});
  y+=2;dash();
  /* items */
- T(L('Item','পণ্য'),P,y,{sz:13,w:700,c:MUT});T(L('Amount','টাকা'),W-P,y,{sz:13,w:700,c:MUT,a:'right'});y+=8;
+ T(Lr('Item','الصنف'),P,y,{sz:13,w:700,c:MUT});T(Lr('Amount','المبلغ'),W-P,y,{sz:13,w:700,c:MUT,a:'right'});y+=8;
  I.forEach((i,k)=>{
   y+=14;const nm=(k+1)+'. '+(i.pn||'');
   wrap(nm,W-2*P-80,{sz:15,w:600}).forEach((l,j)=>{T(l,P,y,{sz:15,w:600});if(j===0)T(m(i.amt!=null?i.amt:i.q*i.price),W-P,y,{sz:15,w:600,a:'right'});y+=19});
   const sub=[(i.c||i.s)?[i.c,i.s].filter(Boolean).join(' / '):'',i.q+' × '+m(i.price)].filter(Boolean).join('   ');
   T(sub,P+14,y,{sz:13,c:MUT});y+=17;
-  if(i.disc>0){T(L('Discount','ছাড়'),P+14,y,{sz:13,c:MUT});T('−'+m(i.disc),W-P,y,{sz:13,c:MUT,a:'right'});y+=17}
+  if(i.disc>0){T(Lr('Discount','خصم'),P+14,y,{sz:13,c:MUT});T('\u200E−'+m(i.disc),W-P,y,{sz:13,c:MUT,a:'right'});y+=17}
  });
  y+=2;dash();
  /* totals */
- if(b.sub!=null&&(b.bdisc||b.adj))row(L('Subtotal','সাবটোটাল'),m(b.sub),{sz:14,w:400,gap:20});
- if(b.bdisc)row(L('Bill discount','বিল ছাড়'),'−'+m(b.bdisc),{sz:14,w:400,gap:20});
- if(b.adj)row(L('Adjustment','সমন্বয়'),(b.adj>0?'+':'−')+m(Math.abs(b.adj)),{sz:14,w:400,gap:20});
+ if(b.sub!=null&&(b.bdisc||b.adj))row(Lr('Subtotal','المجموع الفرعي'),m(b.sub),{sz:14,w:400,gap:20});
+ if(b.bdisc)row(Lr('Bill discount','خصم الفاتورة'),'\u200E−'+m(b.bdisc),{sz:14,w:400,gap:20});
+ if(b.adj)row(Lr('Adjustment','تعديل'),(b.adj>0?'+':'−')+m(Math.abs(b.adj)),{sz:14,w:400,gap:20});
  y+=6;x.fillStyle='#0F5A45';x.fillRect(P-6,y-20,W-2*P+12,36);
- T(L('TOTAL','সর্বমোট'),P,y+4,{sz:18,w:700,c:'#fff'});T(m(b.total)+' '+cur,W-P,y+4,{sz:20,w:700,c:'#fff',a:'right'});y+=40;
+ T(Lr('TOTAL','الإجمالي'),P,y+4,{sz:18,w:700,c:'#fff'});T(m(b.total)+' '+cur,W-P,y+4,{sz:20,w:700,c:'#fff',a:'right'});y+=40;
  /* payments */
  const pays=b.pays&&b.pays.length?b.pays:[{m:b.pay,a:b.paid}];
- pays.filter(p=>p.a>0).forEach(p=>row(L('Paid','পরিশোধ')+' ('+payName(p.m)+')',m(p.a),{sz:14,w:400,gap:20}));
- if(b.due>0)row(L('DUE','বাকি'),m(b.due)+' '+cur,{sz:16,w:700,c:'#C6452F',gap:24});
+ pays.filter(p=>p.a>0).forEach(p=>row(Lr('Paid','المدفوع')+' ('+((PAYAR[p.m]||[p.m,p.m])[AR?1:0])+')',m(p.a),{sz:14,w:400,gap:20}));
+ if(b.due>0)row(Lr('DUE','المتبقي'),m(b.due)+' '+cur,{sz:16,w:700,c:'#C6452F',gap:24});
  y+=4;dash();
  /* footer */
- T(h.foot||L('Thank you for shopping with us!','আপনাকে ধন্যবাদ, আবার আসবেন!'),W/2,y+8,{sz:15,w:600,a:'center',c:'#0F5A45'});y+=30;
- T(L('This is a computer generated receipt','এটি কম্পিউটার তৈরি রসিদ'),W/2,y,{sz:11,a:'center',c:MUT});y+=26;
+ T((!AR&&h.foot)||Lr('Thank you for shopping with us!','شكراً لتسوقكم معنا!'),W/2,y+8,{sz:15,w:600,a:'center',c:'#0F5A45'});y+=30;
+ T(Lr('This is a computer generated receipt','هذه فاتورة صادرة إلكترونياً'),W/2,y,{sz:11,a:'center',c:MUT});y+=26;
  /* crop + torn edges */
  const H=Math.ceil(y),F=document.createElement('canvas');F.width=(W+32)*S;F.height=(H+32)*S;
  const f=F.getContext('2d');f.scale(S,S);f.fillStyle='#DDE5E0';f.fillRect(0,0,W+32,H+32);
@@ -2368,13 +2372,18 @@ function receiptCanvas(b){
  f.save();f.beginPath();f.moveTo(16,16);for(let a=16;a<W+16;a+=10){f.lineTo(a+5,10);f.lineTo(a+10,16)}f.lineTo(W+16,H+16);for(let a=W+16;a>16;a-=10){f.lineTo(a-5,H+22);f.lineTo(a-10,H+16)}f.closePath();f.clip();
  f.drawImage(cv,0,0,W*S,H*S,16,16,W,H);f.restore();
  return F}
-async function shareBill(b,saveOnly){
+let bAsk=null;
+function billAsk(id,save){bAsk={id,save};
+ $('mdl').innerHTML=`<div class="mb"><h3 style="margin-bottom:14px">${L('Bill language','বিলের ভাষা')}</h3><button class="btn apb" style="width:100%" onclick="billGo('en')">English</button><button class="btn apb" style="width:100%;margin-top:10px;font-size:20px" onclick="billGo('ar')">العربية</button><button class="btn apb" style="width:100%;margin-top:10px" onclick="closeM()">${L('Cancel','বাতিল')}</button></div>`;
+ $('mdl').classList.add('on')}
+function billGo(lang){const o=bAsk;closeM();if(!o)return;const b=o.id?db.sales.find(x=>x.id===o.id):bill;shareBill(b,o.save,lang)}
+async function shareBill(b,saveOnly,lang){
  b=b&&b.id?b:bill;if(!b)return;
  try{await document.fonts.ready}catch(e){}
- let cv;try{cv=receiptCanvas(b)}catch(e){say(L('Could not make the bill image','বিলের ছবি বানানো যায়নি'));return}
+ let cv;try{cv=receiptCanvas(b,lang||'en')}catch(e){say(L('Could not make the bill image','বিলের ছবি বানানো যায়নি'));return}
  cv.toBlob(async bl=>{
   if(!bl){say(L('Could not make the bill image','বিলের ছবি বানানো যায়নি'));return}
-  const dd=new Date(b.ts),z=n=>String(n).padStart(2,'0'),name='Bill_'+dd.getFullYear()+z(dd.getMonth()+1)+z(dd.getDate())+'_'+z(dd.getHours())+z(dd.getMinutes())+(b.memo?'_'+String(b.memo).replace(/[^A-Za-z0-9-]/g,''):'')+'.png',file=new File([bl],name,{type:'image/png'});
+  const dd=new Date(b.ts),z=n=>String(n).padStart(2,'0'),name='Bill_'+dd.getFullYear()+z(dd.getMonth()+1)+z(dd.getDate())+'_'+z(dd.getHours())+z(dd.getMinutes())+(b.memo?'_'+String(b.memo).replace(/[^A-Za-z0-9-]/g,''):'')+(lang==='ar'?'_AR':'')+'.png',file=new File([bl],name,{type:'image/png'});
   try{if(!saveOnly&&navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:(db.shop&&db.shop.name)||'Bill'});return}}catch(e){if(e&&e.name==='AbortError')return}
   const u=URL.createObjectURL(bl),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);
   say(L('Bill image saved to downloads','বিলের ছবি ডাউনলোডে সেভ হয়েছে'))
