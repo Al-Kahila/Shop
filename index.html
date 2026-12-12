@@ -1769,7 +1769,7 @@ function shopRender(){
   :V2[cur]?V2[cur]():`<div class="card">${L('This part will be built in the next step.','এই অংশটি পরের ধাপে তৈরি হবে।')}</div>`;
  if(cur==='day')fillDay();if(cur==='sales')fillV();if(cur==='stock'&&stkCat===null)rdAll();if(cur==='set'&&setSub==='shop'){$('t_n').value=db.shop.name;$('t_p').value=db.shop.phone;$('t_v').value=db.shop.vat}
 }
-const sd={items:[],c:'',p:'',v:'',q:'1',pr:'',lt:'',pc:'',src:'p',idc:'',bd:'',tot:'',cn:'',cp:'',paid:'',pay:'cash',memo:''};
+const sd={items:[],c:'',p:'',v:'',mq:{},q:'1',pr:'',lt:'',pc:'',src:'p',idc:'',bd:'',tot:'',cn:'',cp:'',paid:'',pay:'cash',memo:''};
 const itemsOf=b=>b.items||[{pn:b.pn,s:b.s,c:b.c,q:b.q,price:b.price,disc:b.disc||0,total:b.total}];
 const F=(t,h,x)=>`<div${x?` style="${x}"`:''}><label class="lb">${t}</label>${h}</div>`;
 const sIn=(k,id,t)=>`<input id="${id}" type="${t||'text'}" ${t==='number'?'inputmode="decimal" min="0" ':''}value="${esc(sd[k])}" oninput="sd.${k}=this.value;calc()">`;
@@ -1777,8 +1777,8 @@ const inCart=(pid,s,c)=>sum(sd.items.filter(i=>i.pid===pid&&i.s===s&&i.c===c),i=
 const avail=(p,v)=>v.q+sBack(p.id,v.s,v.c)-inCart(p.id,v.s,v.c);
 const natc=(a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true});
 const lineOf=it=>{const p=db.products.find(x=>x.id===it.pid)||{name:it.pn||'?',sell:0,buy:0},g=it.lt!=null?it.lt:(it.pr==null?p.sell:it.pr)*it.q;return {p,g,t:g-it.d,cost:(it.cb!=null?it.cb:(+p.buy||0))*it.q}};
-function selC(v){sd.c=v;sd.p='';sd.v='';fillV()}
-function selP(v){sd.p=v;sd.v='';fillV()}
+function selC(v){sd.c=v;sd.p='';sd.v='';sd.mq={};fillV()}
+function selP(v){sd.p=v;sd.v='';sd.mq={};fillV()}
 const od={n:'',ph:'',od:'',dd:'',pn:'',q:'1',pr:'',cs:'',items:[],adv:'',advp:'cash',memo:''};
 const payOf=(b,m)=>b.pays?sum(b.pays.filter(p=>p.m===m),p=>p.a):(b.pay===m?b.paid:0);
 const odTot=()=>sum(od.items,i=>i.q*i.pr);
@@ -2077,8 +2077,8 @@ function vSales(){
  +`<div class="card"><div class="fm">`
  +F(L('Product','প্রোডাক্ট'),'<select id="s_c" onchange="selC(this.value)"></select>')
  +F(L('Model','প্রোডাক্ট মডেল'),'<select id="s_p" onchange="selP(this.value)"></select>')
- +F(L('Colour / Size','কালার / সাইজ'),'<select id="s_v" onchange="sd.v=this.value"></select>','grid-column:1/-1')
- +F(L('Quantity','পরিমাণ'),nIn('q','s_q','inQ'))
+ +F(L('Colour / Size / Quantity','কালার / সাইজ / পরিমাণ'),'<div id="s_v"></div>','grid-column:1/-1')
+ +F(L('Total pieces','মোট পিস'),`<input id="s_q" type="text" readonly value="${esc(sd.q)}" style="font-weight:700">`)
  +F(L('Price per piece','প্রতি পিছ দাম'),nIn('pr','s_pr','inPr'))
  +F(L('Total for this product','এই প্রোডাক্টের মোট টাকা'),nIn('lt','s_lt','inLt'))
  +F(L('Profit % (on buy price)','লাভের % (ক্রয়মূল্যের উপর)'),nIn('pc','s_pc','inPc'))
@@ -2113,9 +2113,9 @@ function fillV(){
  if(!ps.some(p=>String(p.id)===sd.p))sd.p=ps.length?String(ps[0].id):'';
  $('s_p').innerHTML=ps.length?O(ps.map(p=>[String(p.id),p.name+' ('+tot(p)+')']),sd.p):'<option value="">—</option>';
  const p=ps.find(x=>String(x.id)===sd.p),vs=p?p.v.map((v,i)=>[i,v]).filter(x=>avail(p,x[1])>0):[];
- if(!vs.some(x=>String(x[0])===sd.v))sd.v=vs.length?String(vs[0][0]):'';
+ sd.mq=sd.mq||{};Object.keys(sd.mq).forEach(k=>{const x=vs.find(y=>String(y[0])===k);if(!x){delete sd.mq[k];return}const m=avail(p,x[1]);if(sd.mq[k]>m)sd.mq[k]=m;if(!(sd.mq[k]>0))delete sd.mq[k]});
  $('sEst').innerHTML=p?L('Stock estimate (reminder only)','স্টকের আনুমানিক দাম (শুধু মনে করানোর জন্য)')+': '+L('Buy','ক্রয়')+' <b>'+money(p.buy)+'</b> · '+L('Sell','বিক্রয়')+' <b>'+money(p.sell)+'</b> <button onclick="useEst('+(+p.sell||0)+')" style="margin-left:6px;padding:3px 10px;font:inherit;font-size:15px;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:12px;cursor:pointer">'+L('Use sell price','বিক্রয়মূল্য বসান')+'</button>':'';
- $('s_v').innerHTML=vs.length?O(vs.map(x=>[String(x[0]),x[1].c+' / '+x[1].s+' ('+avail(p,x[1])+')']),sd.v):'<option value="">—</option>';
+ mxRender(p,vs);
  lineSync();cartRender();calc();
 }
 function cartRender(){
@@ -2135,24 +2135,67 @@ function calc(){
  }
  return {R,sub,bd,auto,man,total,cost,profit,pct,paid,due};
 }
+let mxD={},mxBak=null,mxCol=null;
+const MXW='width:min(100%,420px);max-height:86vh;overflow:auto;text-align:left';
+function mxTot(){const t=sum(Object.keys(sd.mq||{}),k=>sd.mq[k]||0);sd.q=String(t);const e=$('s_q');if(e)e.value=String(t)}
+function mxCur(){const p=db.products.find(x=>String(x.id)===sd.p);if(!p)return null;return {p,vs:p.v.map((v,i)=>[i,v]).filter(x=>avail(p,x[1])>0)}}
+function mxCols(vs){const o=[];vs.forEach(x=>{if(!o.includes(x[1].c))o.push(x[1].c)});return o}
+function mxLine(p,mq,c){const ks=Object.keys(mq).filter(k=>mq[k]>0&&p.v[+k]&&p.v[+k].c===c);return {n:sum(ks,k=>mq[k]),t:ks.map(k=>esc(p.v[+k].s)+' ×'+mq[k]).join(', ')}}
+function mxDT(){return sum(Object.keys(mxD),k=>mxD[k]||0)}
+/* main screen: one button + short summary of what was picked */
+function mxRender(p,vs){
+ const el=$('s_v');if(!el)return;
+ if(!p||!vs.length){el.innerHTML='<span style="color:var(--muted)">—</span>';mxTot();return}
+ mxTot();
+ const cs=[];Object.keys(sd.mq).forEach(k=>{const v=p.v[+k];if(v&&sd.mq[k]>0&&!cs.includes(v.c))cs.push(v.c)});
+ const tt=sum(Object.keys(sd.mq),k=>sd.mq[k]);
+ el.innerHTML=`<button type="button" class="btn" style="margin-top:0" onclick="mxOpen()">${tt?L('Change colour / size / quantity','কালার / সাইজ / পরিমাণ বদলান')+' ('+tt+' '+L('pcs','পিস')+')':L('Choose colour / size / quantity','কালার / সাইজ / পরিমাণ বাছুন')}</button>`
+  +(cs.length?`<div style="margin-top:8px;font-size:15px">`+cs.map(c=>{const r=mxLine(p,sd.mq,c);return `<div style="padding:4px 0;border-bottom:1px dashed var(--line)"><b>${esc(c)}</b>: ${r.n} ${L('pcs','পিস')} <span style="color:var(--muted)">— ${r.t}</span></div>`}).join('')+`</div>`:'');
+}
+function mxOpen(){const q=mxCur();if(!q||!q.vs.length)return say(L('Select product and model','প্রোডাক্ট ও মডেল বেছে নিন'));mxD=Object.assign({},sd.mq);mxCol=null;mxBak=null;mxWin();$('mdl').classList.add('on')}
+/* window: step 1 = colours, step 2 = sizes of one colour */
+function mxWin(){
+ const q=mxCur();if(!q){closeM();return}
+ const p=q.p,vs=q.vs,m=$('mdl');
+ if(mxCol===null){
+  const cs=mxCols(vs);
+  m.innerHTML=`<div class="mb" style="${MXW}"><h3 style="text-align:center">${esc(p.name)}</h3><p style="text-align:center">${L('Choose a colour','একটা কালার বেছে নিন')}</p>`
+   +cs.map((c,ci)=>{const st=sum(vs.filter(x=>x[1].c===c),x=>avail(p,x[1])),r=mxLine(p,mxD,c);return `<button type="button" class="btn ghost" style="margin-top:8px" onclick="mxPick(${ci})"><b>${esc(c)}</b><br><small style="font-weight:400">${L('In stock','স্টকে আছে')}: ${st} ${L('pcs','পিস')}</small></button><div style="margin-top:4px;padding:6px 10px;border:1px dashed var(--line);border-radius:8px;font-size:15px;color:${r.n?'var(--ink)':'var(--muted)'}">${L('Taken','নেওয়া')}: <b>${r.n}</b> ${L('pcs','পিস')}${r.n?' — '+r.t:''}</div>`}).join('')
+   +`<div style="display:flex;gap:8px;margin-top:14px"><button type="button" class="btn ghost" style="flex:1;margin-top:0;opacity:1;cursor:default" disabled>${L('Total','মোট')}: <b>${mxDT()}</b> ${L('pcs','পিস')}</button><button type="button" class="btn" style="flex:1;margin-top:0" onclick="mxDone()">✔ ${L('Add to sale','সেলে যোগ করুন')}</button></div><button type="button" class="btn ghost" onclick="closeM()">${L('Cancel','বাতিল')}</button></div>`;
+  return}
+ const rows=vs.filter(x=>x[1].c===mxCol),bt='width:44px;height:44px;font-size:26px;font-weight:700;line-height:1;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:10px;cursor:pointer;padding:0';
+ m.innerHTML=`<div class="mb" style="${MXW}"><h3 style="text-align:center">${esc(mxCol)}</h3><p style="text-align:center">${esc(p.name)} — ${L('choose sizes and pieces','সাইজ ও পিস বেছে নিন')}</p>`
+  +rows.map(x=>{const i=x[0],a=avail(p,x[1]);return `<div class="row" style="align-items:center"><span><b>${esc(x[1].s)}</b> <small style="color:var(--muted)">(${L('stock','স্টক')} ${a})</small></span><span style="display:flex;align-items:center;gap:6px"><button type="button" style="${bt}" onclick="mxStep(${i},-1)">−</button><input id="mx${i}" type="number" inputmode="numeric" min="0" max="${a}" value="${mxD[i]||0}" oninput="mxType(${i},this.value)" style="width:62px;text-align:center;padding:8px 4px;font-size:18px;font-weight:700"><button type="button" style="${bt}" onclick="mxStep(${i},1)">+</button></span></div>`}).join('')
+  +`<div style="display:flex;gap:8px;margin-top:14px"><button type="button" class="btn ghost" style="flex:1;margin-top:0" onclick="mxBack()">← ${L('Back','পিছনে')}</button><button type="button" class="btn" style="flex:1;margin-top:0" onclick="mxAdd()">✔ ${L('Add','যোগ')} (<span id="mxColL">${mxLine(p,mxD,mxCol).n}</span>)</button></div></div>`;
+}
+function mxPick(ci){const q=mxCur();if(!q)return;mxCol=mxCols(q.vs)[ci];mxBak=Object.assign({},mxD);mxWin()}
+function mxBack(){if(mxBak)mxD=mxBak;mxBak=null;mxCol=null;mxWin()}
+function mxAdd(){mxBak=null;mxCol=null;mxWin()}
+function mxDone(){sd.mq={};Object.keys(mxD).forEach(k=>{if(mxD[k]>0)sd.mq[k]=mxD[k]});closeM();fillV()}
+function mxSet(i,n){const q=mxCur(),v=q&&q.p.v[i];if(!v)return 0;n=Math.min(Math.max(Math.floor(+n)||0,0),avail(q.p,v));if(n>0)mxD[i]=n;else delete mxD[i];const l=$('mxColL');if(l)l.textContent=mxLine(q.p,mxD,mxCol).n;return n}
+function mxStep(i,d){const n=mxSet(i,(mxD[i]||0)+d),e=$('mx'+i);if(e)e.value=n}
+function mxType(i,val){if(val==='')return;const n=mxSet(i,val),e=$('mx'+i);if(e&&String(n)!==String(Math.floor(+val)))e.value=n}
 function addItem(){
- const p=db.products.find(x=>String(x.id)===sd.p),v=p&&sd.v!==''?p.v[+sd.v]:null;
- if(!p||!v)return say(L('Select product and model','প্রোডাক্ট ও মডেল বেছে নিন'));
- const q=Math.floor(+sd.q)||1,d=0,man=(sd.src==='t'||sd.src==='c')&&sd.lt!=='',lt=man?+sd.lt||0:null,pr=man?lt/q:+sd.pr||0;
- if(q<=0)return say(L('Enter quantity','পরিমাণ লিখুন'));
- if(pr<=0)return say(L('Enter price per piece','প্রতি পিছ দাম লিখুন'));
- if(q>avail(p,v))return say(L('Not enough stock','স্টক যথেষ্ট নয়'));
-  sd.items.push({pid:p.id,s:v.s,c:v.c,q,pr,lt,d});sd.q='1';sd.pr='';sd.lt='';sd.pc='';sd.src='p';$('s_q').value='1';fillV();
+ const p=db.products.find(x=>String(x.id)===sd.p);
+ if(!p)return say(L('Select product and model','প্রোডাক্ট ও মডেল বেছে নিন'));
+ const ks=Object.keys(sd.mq||{}).filter(k=>sd.mq[k]>0&&p.v[+k]),Q=sum(ks,k=>sd.mq[k]);
+ if(Q<=0)return say(L('Select quantity with + / −','+ / − দিয়ে পরিমাণ বেছে নিন'));
+ const man=(sd.src==='t'||sd.src==='c')&&sd.lt!=='',LT=man?+sd.lt||0:null,P=man?LT/Q:+sd.pr||0;
+ if(P<=0)return say(L('Enter price per piece','প্রতি পিছ দাম লিখুন'));
+ for(const k of ks){if(sd.mq[k]>avail(p,p.v[+k]))return say(L('Not enough stock','স্টক যথেষ্ট নয়'))}
+ let used=0;
+ ks.forEach((k,j)=>{const v=p.v[+k],q=sd.mq[k];let lt=null;if(man){lt=j===ks.length-1?r2(LT-used):r2(LT*q/Q);used+=lt}sd.items.push({pid:p.id,s:v.s,c:v.c,q,pr:man?lt/q:P,lt,d:0})});
+ sd.mq={};sd.q='1';sd.pr='';sd.lt='';sd.pc='';sd.src='p';fillV();
 }
 const r2=n=>Math.round(n*100)/100;
-const nIn=(k,id,fn)=>`<input id="${id}" type="number" inputmode="decimal" min="0" value="${esc(sd[k])}" oninput="${fn}(this.value)">`;
+const nIn=(k,id,fn)=>`<input id="${id}" type="number" inputmode="decimal" step="any" min="0" value="${esc(sd[k])}" oninput="${fn}(this.value)" onblur="lineSync()">`;
 function curBuy(){const p=db.products.find(x=>String(x.id)===sd.p);return p?+p.buy||0:0}
 function lineSync(){
  const q=Math.floor(+sd.q)||1,b=curBuy(),pcOf=pr=>b>0&&pr>0?String(r2((pr-b)/b*100)):'';
  if(sd.src==='t'){const pr=sd.lt!==''?(+sd.lt||0)/q:0;sd.pr=sd.lt!==''?String(r2(pr)):'';sd.pc=pcOf(pr)}
  else if(sd.src==='c'){if(sd.pc===''){sd.pr='';sd.lt=''}else if(b>0){const lt=r2(b*(1+(+sd.pc||0)/100)*q);sd.lt=String(lt);sd.pr=String(r2(lt/q))}}
  else{sd.lt=sd.pr!==''?String(r2((+sd.pr||0)*q)):'';sd.pc=pcOf(+sd.pr||0)}
- ['s_pr','s_lt','s_pc'].forEach((id,i)=>{const e=$(id);if(e)e.value=[sd.pr,sd.lt,sd.pc][i]});
+ ['s_pr','s_lt','s_pc'].forEach((id,i)=>{const e=$(id);if(e&&document.activeElement!==e)e.value=[sd.pr,sd.lt,sd.pc][i]});
 }
 function inQ(v){sd.q=v;lineSync()}
 function inPr(v){sd.pr=v;sd.src='p';lineSync()}
