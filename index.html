@@ -1714,6 +1714,22 @@ function setTheme(t){state.theme=t;store.set(state);applyTheme();document.queryS
 let tm;
 const SK='alkahila_shop';let db={};try{db=JSON.parse(localStorage.getItem(SK))||{}}catch(e){}
 db=Object.assign({products:[],sales:[],exp:[],cur:'SAR',shop:{name:'Al-Kahila Est.',phone:'',vat:''}},db);
+/* DEMO STOCK (temporary, for testing): added once, only when the shop has no products yet. Every demo product has demo:true so it is easy to remove. */
+if(!db.demoSeeded&&!(db.products&&db.products.length)){
+ const D=(cat,name,buy,sell,low,cols)=>{const v=[];Object.entries(cols).forEach(([c,z])=>Object.entries(z).forEach(([s,q])=>v.push({s,c,q})));return {id:Date.now()+Math.floor(Math.random()*1e6),name,cat,buy,sell,low,demo:true,v,lots:[{ts:Date.now(),src:'s',sup:'Demo Supplier',q:v.reduce((t,x)=>t+x.q,0),buy,sell}]}};
+ db.products=[
+  D('আবায়া','আবায়া হারির',1200,1800,5,{'কালো':{'52':6,'54':8,'56':5,'58':3},'নেভি':{'52':4,'54':5,'56':2},'বারগান্ডি':{'54':3,'56':4}}),
+  D('আবায়া','আবায়া নিদা',900,1450,5,{'কালো':{'52':10,'54':12,'56':8},'ধূসর':{'54':4,'56':3}}),
+  D('আবায়া','আবায়া ফ্রন্ট ওপেন',1500,2300,3,{'কালো':{'54':2,'56':3,'58':1},'অলিভ':{'54':3,'56':2}}),
+  D('হিজাব','জর্জেট হিজাব',120,220,20,{'কালো':{'Free':40},'সাদা':{'Free':25},'বেবি পিংক':{'Free':18},'নেভি':{'Free':4}}),
+  D('হিজাব','ক্রিঙ্কেল হিজাব',150,280,15,{'মেরুন':{'Free':22},'অফ হোয়াইট':{'Free':30},'মাস্টার্ড':{'Free':12}}),
+  D('ওড়না','শিফন ওড়না',200,380,10,{'সবুজ':{'Free':14},'লাল':{'Free':9},'কালো':{'Free':16}}),
+  D('বোরকা','ইরানি বোরকা',1800,2700,3,{'কালো':{'52':3,'54':4,'56':2},'নেভি':{'54':2,'56':1}}),
+  D('বাচ্চাদের','কিডস আবায়া',500,850,5,{'কালো':{'28':5,'30':6,'32':4},'গোলাপি':{'28':3,'30':4}}),
+  D('স্কার্ফ/ইনার','ইনার ক্যাপ',40,90,30,{'কালো':{'Free':60},'স্কিন':{'Free':45},'সাদা':{'Free':2}})
+ ];
+ db.demoSeeded=true;try{localStorage.setItem(SK,JSON.stringify(db))}catch(e){}
+}
 const sv=()=>{try{localStorage.setItem(SK,JSON.stringify(db))}catch(e){}try{cloudPush()}catch(e){}};
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
 const L=(e,b)=>state.lang==='bn'?b:e;
@@ -1769,7 +1785,7 @@ function shopRender(){
   :V2[cur]?V2[cur]():`<div class="card">${L('This part will be built in the next step.','এই অংশটি পরের ধাপে তৈরি হবে।')}</div>`;
  if(cur==='day')fillDay();if(cur==='sales')fillV();if(cur==='stock'&&stkCat===null)rdAll();if(cur==='set'&&setSub==='shop'){$('t_n').value=db.shop.name;$('t_p').value=db.shop.phone;$('t_v').value=db.shop.vat}
 }
-const sd={items:[],c:'',p:'',v:'',mq:{},q:'1',pr:'',lt:'',pc:'',src:'p',idc:'',bd:'',tot:'',cn:'',cp:'',paid:'',pay:'cash',memo:''};
+const sd={sc:'',ss:'',items:[],c:'',p:'',v:'',mq:{},q:'1',pr:'',lt:'',pc:'',src:'p',idc:'',bd:'',tot:'',cn:'',cp:'',paid:'',pay:'cash',memo:''};
 const itemsOf=b=>b.items||[{pn:b.pn,s:b.s,c:b.c,q:b.q,price:b.price,disc:b.disc||0,total:b.total}];
 const F=(t,h,x)=>`<div${x?` style="${x}"`:''}><label class="lb">${t}</label>${h}</div>`;
 const sIn=(k,id,t)=>`<input id="${id}" type="${t||'text'}" ${t==='number'?'inputmode="decimal" min="0" ':''}value="${esc(sd[k])}" oninput="sd.${k}=this.value;calc()">`;
@@ -1968,15 +1984,15 @@ const sBack=(pid,s,c)=>{const o=sOld();return o?sum(itemsOf(o).filter(i=>i.pid==
 const SDOTS=id=>`<button class="dots" onclick="event.stopPropagation();sMenu(${id})" aria-label="Menu">⋮</button>`;
 function stockBack(b){itemsOf(b).forEach(i=>{if(i.pid==null)return;const p=db.products.find(x=>x.id===i.pid),v=p&&p.v.find(x=>x.s===i.s&&x.c===i.c);if(v)v.q+=i.q})}
 function sMenu(id){const b=db.sales.find(x=>x.id===id);if(!b)return;
- $('mdl').innerHTML=`<div class="mb"><h3>${esc(saleNo(b))} · ${money(b.total)}</h3><button class="btn" onclick="closeM();sEdit(${id})">✎ ${L('Edit','এডিট')}</button><button class="btn danger" onclick="sAskDel(${id})">🗑 ${L('Delete','ডিলিট')}</button><button class="btn ghost" onclick="closeM()">${L('Cancel','বাতিল')}</button></div>`;
+ $('mdl').innerHTML=`<div class="mb"><h3>${esc(saleNo(b))} · ${money(b.total)}</h3><button class="btn" onclick="closeM();shareBill(db.sales.find(x=>x.id===${id}))">🧾 ${L('Share bill','বিল শেয়ার')}</button><button class="btn" onclick="closeM();sEdit(${id})">✎ ${L('Edit','এডিট')}</button><button class="btn danger" onclick="sAskDel(${id})">🗑 ${L('Delete','ডিলিট')}</button><button class="btn ghost" onclick="closeM()">${L('Cancel','বাতিল')}</button></div>`;
  $('mdl').classList.add('on')}
 function sEdit(id){const b=db.sales.find(x=>x.id===id);if(!b||b.order)return;
  const its=itemsOf(b);if(its.some(i=>i.pid==null)){say(L('This old bill cannot be edited','এই পুরনো বিল এডিট করা যাবে না'));return}
  if(sEditId===null)sdDraft=JSON.parse(JSON.stringify(sd));
  sEditId=id;bill=null;
- Object.assign(sd,{items:its.map(i=>({pid:i.pid,pn:i.pn,cat:i.cat||'',s:i.s,c:i.c,q:i.q,pr:i.price,lt:i.amt!=null?i.amt:null,d:i.disc||0,cb:i.q>0&&i.cost!=null?i.cost/i.q:null})),q:'1',pr:'',lt:'',pc:'',src:'p',bd:b.bdisc?String(b.bdisc):'',tot:b.adj?String(b.total):'',cn:b.cn||'',cp:b.cp||'',paid:b.due>0?String(b.paid):'',pay:b.pay||'cash',memo:b.memo||''});
+ Object.assign(sd,{items:its.map(i=>({pid:i.pid,pn:i.pn,cat:i.cat||'',s:i.s,c:i.c,q:i.q,pr:i.price,lt:i.amt!=null?i.amt:null,d:i.disc||0,cb:i.q>0&&i.cost!=null?i.cost/i.q:null})),q:'1',pr:'',lt:'',pc:'',src:'p',bd:b.bdisc?String(b.bdisc):'',tot:b.adj?String(b.total):'',cn:b.cn||'',cp:b.cp||'',paid:b.due>0?String(b.paid):'',pay:b.pays&&b.pays.length>1&&b.pays.every(p=>p.m==='cash'||p.m==='sebaka')?'split':(b.pay||'cash'),sc:String(sum((b.pays||[]).filter(p=>p.m==='cash'),p=>p.a)||''),ss:String(sum((b.pays||[]).filter(p=>p.m==='sebaka'),p=>p.a)||''),memo:b.memo||''});
  if(location.hash==='#shop-sales'){shopRender();$('shB').scrollTop=0}else location.hash='shop-sales'}
-function sEditEnd(){if(sdDraft)Object.assign(sd,sdDraft);else Object.assign(sd,{items:[],q:'1',pr:'',lt:'',pc:'',src:'p',bd:'',tot:'',cn:'',cp:'',paid:'',pay:'cash',memo:''});sEditId=null;sdDraft=null}
+function sEditEnd(){if(sdDraft)Object.assign(sd,sdDraft);else Object.assign(sd,{items:[],q:'1',pr:'',lt:'',pc:'',src:'p',bd:'',tot:'',cn:'',cp:'',paid:'',pay:'cash',memo:'',sc:'',ss:''});sEditId=null;sdDraft=null}
 function sEditCancel(){sEditEnd();shopRender();$('shB').scrollTop=0}
 function sAskDel(id,msg){const b=db.sales.find(x=>x.id===id);if(!b)return;
  const cl=colOf(id);
@@ -2073,8 +2089,8 @@ function pRow(o,n){
   +`<div style="font-size:15px;color:var(--muted);margin-top:3px">${L('Delivery','ডেলিভারি')}: <b${late?' style="color:var(--err)"':''}>${odFd(o.dd)}</b>${o.adv>0?' · '+L('Advance','অগ্রিম')+' '+esc(payName(o.advPay))+' '+money(o.adv):''}${bal>0&&o.status!=='cancelled'?' · <b class="low" style="color:var(--err)">'+L('Due','বাকি')+' '+money(bal)+'</b>':''}${o.status==='cancelled'?' · <b style="color:var(--err)">'+L('Cancelled','বাতিল')+'</b>':''}</div></div>`}
 function vSales(){
  const ts=db.sales.filter(x=>isT(x.ts)).sort((p,q)=>p.ts-q.ts),has=db.products.some(p=>tot(p)>0);
- return (sEditId!==null?`<div class="card" style="border:2px solid var(--warn)"><b>✎ ${L('Editing','এডিট করছেন')}: ${esc(saleNo(sOld()||{ts:Date.now(),id:0}))}</b></div>`:'')+(bill?`<div class="card"><pre class="bill" id="billT">${esc(billText(bill))}</pre><button class="btn" onclick="shareBill()">${L('Share bill','বিল শেয়ার')}</button></div>`:'')
- +`<div class="card"><div class="fm">`
+ return holdCard()+(sEditId!==null?`<div class="card" style="border:2px solid var(--warn)"><b>✎ ${L('Editing','এডিট করছেন')}: ${esc(saleNo(sOld()||{ts:Date.now(),id:0}))}</b></div>`:'')
+ +`<div class="card apc"><div class="fm">`
  +F(L('Product','প্রোডাক্ট'),'<select id="s_c" onchange="selC(this.value)"></select>')
  +F(L('Model','প্রোডাক্ট মডেল'),'<select id="s_p" onchange="selP(this.value)"></select>')
  +F(L('Colour / Size / Quantity','কালার / সাইজ / পরিমাণ'),'<div id="s_v"></div>','grid-column:1/-1')
@@ -2082,27 +2098,21 @@ function vSales(){
  +F(L('Price per piece','প্রতি পিছ দাম'),nIn('pr','s_pr','inPr'))
  +F(L('Total for this product','এই প্রোডাক্টের মোট টাকা'),nIn('lt','s_lt','inLt'))
  +F(L('Profit % (on buy price)','লাভের % (ক্রয়মূল্যের উপর)'),nIn('pc','s_pc','inPc'))
- +`</div><div id="sEst" style="font-size:15px;color:var(--muted);margin-top:6px"></div><button class="btn" onclick="addItem()">+ ${L('Add product','প্রোডাক্ট যোগ করুন')}</button>${has?'':`<div style="margin-top:8px">${L('Add stock first.','আগে স্টকে পণ্য যোগ করুন।')}</div>`}</div>`
- +`<h3 class="sh3" id="cartH"></h3><div class="card" id="cartBox"></div>`
- +`<div class="card"><div class="fm">`
+ +`</div><div id="sEst" style="font-size:15px;color:var(--muted);margin-top:6px"></div><div id="sLoss"></div><button class="btn" onclick="addItem()">+ ${L('Add product','প্রোডাক্ট যোগ করুন')}</button>${has?'':`<div style="margin-top:8px">${L('Add stock first.','আগে স্টকে পণ্য যোগ করুন।')}</div>`}</div>`
+ +`<h3 class="sh3" id="cartH"></h3><div class="card apc" id="cartBox"></div>`
+ +`<div class="card apc"><div class="fm">`
  +F(L('Discount on whole bill','পুরো বিলে ডিস্কাউন্ট'),sIn('bd','s_bd','number'))
  +F(L('Memo / Bill no.','বিল / মেমো নং'),sIn('memo','s_memo'))
- +F(L('Payment','পেমেন্ট'),`<select id="s_m" onchange="sd.pay=this.value">${O(PAY(),sd.pay)}</select>`,'grid-column:1/-1')
+ +F(L('Payment','পেমেন্ট'),`<select id="s_m" onchange="sd.pay=this.value;spMode();calc()">${O(PAY().concat([['split',L('Cash + Sebaka','ক্যাশ + সেবাকা')]]),sd.pay)}</select><div id="sSplit" class="fm" style="margin-top:14px;display:${sd.pay==='split'?'grid':'none'}"><div><label class="lb">${L('Cash','ক্যাশ')}</label><input id="s_sc" type="number" inputmode="decimal" min="0" step="any" value="${esc(sd.sc||'')}" oninput="sd.sc=this.value;calc()"></div><div><label class="lb">${L('Sebaka','সেবাকা')}</label><input id="s_ss" type="number" inputmode="decimal" min="0" step="any" value="${esc(sd.ss||'')}" oninput="sd.ss=this.value;calc()"></div><div id="sSpT" style="grid-column:1/-1;font-size:15px;color:var(--muted)"></div></div>`,'grid-column:1/-1')
  +F(L('Total amount','মোট টাকা'),`<input id="s_T" type="number" inputmode="decimal" min="0" value="${esc(sd.tot)}" oninput="sd.tot=this.value;calc()" onblur="calc()" style="font-weight:700;font-size:19px">`,'grid-column:1/-1')
- +`</div><div id="sAuto" style="font-size:15px;color:var(--muted);margin-top:6px"></div><div class="kp"><div><b id="sP">-</b><span>${L('Total profit','বিক্রির মোট লাভ')}</span></div><div><b id="sPc">-</b><span>${L('Profit %','লাভের %')}</span></div></div></div>`
- +`<div class="card"><b>${L('Customer & due','কাস্টমার ও বাকি')}</b><div style="font-size:15px;color:var(--muted)" id="sNeed"></div><div class="fm" style="margin-top:8px">`
- +F(L('Customer name','কাস্টমারের নাম'),sIn('cn','s_n'))
- +F(L('Customer phone','কাস্টমারের নাম্বার'),sIn('cp','s_h','tel'))
+ +`</div><div id="sAuto" style="font-size:15px;color:var(--muted);margin-top:6px"></div><div class="kp"><div><b id="sP">-</b><span>${L('Total profit','বিক্রির মোট লাভ')}</span></div><div><b id="sPc">-</b><span>${L('Profit %','লাভের %')}</span></div></div><div id="sWarn"></div></div>`
+ +`<div class="card apc"><b>${L('Customer & due','কাস্টমার ও বাকি')}</b><div style="font-size:15px;color:var(--muted)" id="sNeed"></div><div id="sCust"></div><div class="fm" style="margin-top:8px">`
+ +F(L('Customer name','কাস্টমারের নাম'),`<div class="sgw"><input id="s_n" autocomplete="off" value="${esc(sd.cn)}" oninput="sd.cn=this.value;custPick('n');calc();sgShow('n')" onfocus="sgShow('n');sgView(this)" onblur="sgHide()"><div class="sgb" id="sg_n"></div></div>`)
+ +F(L('Customer phone','কাস্টমারের নাম্বার'),`<div class="sgw"><input id="s_h" type="tel" autocomplete="off" value="${esc(sd.cp)}" oninput="sd.cp=this.value;custPick('h');calc();sgShow('h')" onfocus="sgShow('h');sgView(this)" onblur="sgHide()"><div class="sgb r" id="sg_h"></div></div>`)
  +F(L('Paid now (blank = full)','এখন দিল (ফাঁকা = পুরো)'),sIn('paid','s_a','number'),'grid-column:1/-1')
  +`</div><div class="kp"><div><b id="sPaid">-</b><span>${L('Paid','দিয়েছে')}</span></div><div><b id="sDue">-</b><span>${L('Due','বাকি')}</span></div></div></div>`
- +(sEditId!==null?`<button class="btn" style="font-size:22px;font-weight:700;padding:16px;width:100%" onclick="doSale()">✔ ${L('Save changes','সেভ করুন')}</button><button class="btn ghost" style="width:100%" onclick="sEditCancel()">${L('Cancel','বাতিল')}</button>`:`<button class="btn" onclick="doSale()">${L('Sell','বিক্রি করুন')}</button>`)
- +`<h3 class="sh3">${L('Today’s sales','আজকের বিক্রি')}</h3><div class="card">`
- +PAY().map((p,i)=>`<div class="row"><span>${i?'+ ':''}${esc(p[1])}</span><b>${money(sum(ts,x=>payOf(x,p[0])))}</b></div>`).join('')
- +(()=>{const o=sum(ts,x=>x.paid)-sum(PAY(),p=>sum(ts,x=>payOf(x,p[0])));return o>0.005?`<div class="row"><span>+ ${L('Other','অন্যান্য')}</span><b>${money(o)}</b></div>`:''})()
- +`<div class="row"><span>+ ${L('Due (baki)','বাকি')}</span><b class="${sum(ts,x=>x.due)>0?'low':''}">${money(sum(ts,x=>x.due))}</b></div>`
- +`<div class="row" style="border-top:2px solid var(--line);margin-top:4px;padding-top:10px;font-size:19px"><b>= ${L('Total sales','মোট সেল')}</b><b>${money(sum(ts,x=>x.total))}</b></div>${(()=>{const d=sum((db.dues||[]).filter(c=>isT(c.ts)),c=>c.amt);return d>0?`<div class="row"><span>+ ${L('Due collected today','আজ বাকি আদায়')}</span><b>${money(d)}</b></div>`:''})()}</div>`
- +`<h3 class="sh3">${L('Today’s entries (in order)','আজকের হিসাব (সিরিয়ালে)')}</h3><div class="card">`
- +entriesHtml(dkey(Date.now()))+'</div>'+findCard();
+ +(sEditId!==null?`<button class="btn apb" style="font-size:22px;font-weight:700;padding:16px;width:100%" onclick="doSale()">✔ ${L('Save changes','সেভ করুন')}</button><button class="btn ghost" style="width:100%" onclick="sEditCancel()">${L('Cancel','বাতিল')}</button>`:`<button class="btn apb" onclick="doSale()">${L('Sell','বিক্রি করুন')}</button><button class="btn apb" style="margin-top:12px" onclick="holdBill()">${L('Hold bill','হোল্ড করুন')}</button>`)
+ ;
 }
 function fillV(){
  if(!$('s_c'))return;
@@ -2114,22 +2124,82 @@ function fillV(){
  $('s_p').innerHTML=ps.length?O(ps.map(p=>[String(p.id),p.name+' ('+tot(p)+')']),sd.p):'<option value="">—</option>';
  const p=ps.find(x=>String(x.id)===sd.p),vs=p?p.v.map((v,i)=>[i,v]).filter(x=>avail(p,x[1])>0):[];
  sd.mq=sd.mq||{};Object.keys(sd.mq).forEach(k=>{const x=vs.find(y=>String(y[0])===k);if(!x){delete sd.mq[k];return}const m=avail(p,x[1]);if(sd.mq[k]>m)sd.mq[k]=m;if(!(sd.mq[k]>0))delete sd.mq[k]});
- $('sEst').innerHTML=p?L('Stock estimate (reminder only)','স্টকের আনুমানিক দাম (শুধু মনে করানোর জন্য)')+': '+L('Buy','ক্রয়')+' <b>'+money(p.buy)+'</b> · '+L('Sell','বিক্রয়')+' <b>'+money(p.sell)+'</b> <button onclick="useEst('+(+p.sell||0)+')" style="margin-left:6px;padding:3px 10px;font:inherit;font-size:15px;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:12px;cursor:pointer">'+L('Use sell price','বিক্রয়মূল্য বসান')+'</button>':'';
+ {const eb='<button type="button" onclick="useEst('+(p?(+p.sell||0):0)+')" style="padding:3px 10px;font:inherit;font-size:15px;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:12px;cursor:pointer">'+L('Use sell price','বিক্রয়মূল্য বসান')+'</button>';$('sEst').innerHTML=eb+'<span>'+L('Stock estimate (reminder only)','স্টকের আনুমানিক দাম (শুধু মনে করানোর জন্য)')+': '+L('Buy','ক্রয়')+' <b>'+(p?money(p.buy):'—')+'</b> · '+L('Sell','বিক্রয়')+' <b>'+(p?money(p.sell):'—')+'</b></span>'}
  mxRender(p,vs);
  lineSync();cartRender();calc();
 }
 function cartRender(){
  $('cartH').textContent=L('Products in this bill','এই বিলের প্রোডাক্ট')+(sd.items.length?' ('+sd.items.length+')':'');
- $('cartBox').innerHTML=sd.items.length?sd.items.map((it,i)=>{const r=lineOf(it);return `<div class="row"><span>${esc(r.p.name)} · ${esc(it.c)}/${esc(it.s)} ×${it.q} @ ${num(it.lt!=null?r2(it.lt/it.q):it.pr==null?r.p.sell:it.pr)}${it.lt!=null?' = '+num(it.lt):''}${it.d?' · −'+money(it.d):''}</span><b>${money(r.t)}<button onclick="delItem(${i})" aria-label="x" style="margin-left:6px;border:0;background:none;color:var(--err);font-size:20px;cursor:pointer">×</button></b></div>`}).join(''):`<span style="color:var(--muted)">${L('No product added yet.','এখনো কোনো প্রোডাক্ট যোগ হয়নি।')}</span>`;
+ if(sd.ed!=null&&!sd.items[sd.ed])sd.ed=null;
+ $('cartBox').innerHTML=sd.items.length?sd.items.map((it,i)=>{const r=lineOf(it),loss=r.t<r.cost-0.005,pp=it.lt!=null?r2(it.lt/it.q):it.pr==null?r.p.sell:it.pr;return `<div class="row"><span onclick="edItem(${i})" style="cursor:pointer;flex:1">${esc(r.p.name)} · ${esc(it.c)}/${esc(it.s)} ×${it.q} @ ${num(pp)}${it.lt!=null?' = '+num(it.lt):''}${it.d?' · −'+money(it.d):''} <span style="color:var(--muted)">✎</span></span><b>${loss?'<span style="color:var(--err)" title="'+L('Below buy price','ক্রয়মূল্যের নিচে')+'">⚠ </span>':''}${money(r.t)}<button onclick="delItem(${i})" aria-label="x" style="margin-left:6px;border:0;background:none;color:var(--err);font-size:20px;cursor:pointer">×</button></b></div>`
+  +(sd.ed===i?`<div style="padding:12px 0 6px"><div class="fm"><div><label class="lb">${L('Quantity','পরিমাণ')}</label><input id="e_q" type="number" inputmode="numeric" min="1" value="${it.q}"></div><div><label class="lb">${L('Price per piece','প্রতি পিছ দাম')}</label><input id="e_p" type="number" inputmode="decimal" step="any" min="0" value="${esc(String(r2(pp)))}"></div></div><div style="display:flex;gap:10px;margin-top:14px"><button class="btn apb" style="flex:1" onclick="edSave(${i})">${L('Save','সেভ')}</button><button class="btn apb" style="flex:1;width:auto" onclick="edItem(${i})">${L('Cancel','বাতিল')}</button></div></div>`:'')}).join(''):`<span style="color:var(--muted)">${L('No product added yet.','এখনো কোনো প্রোডাক্ট যোগ হয়নি।')}</span>`;
 }
+function edItem(i){sd.ed=sd.ed===i?null:i;cartRender()}
+function edSave(i){const it=sd.items[i];if(!it)return;const q=Math.floor(+$('e_q').value),pr=+$('e_p').value;
+ if(!(q>0))return say(L('Enter quantity','পরিমাণ লিখুন'));
+ if(!(pr>0))return say(L('Enter price per piece','প্রতি পিছ দাম লিখুন'));
+ const p=db.products.find(x=>x.id===it.pid),v=p&&p.v.find(x=>x.s===it.s&&x.c===it.c);
+ if(v&&q>avail(p,v)+it.q)return say(L('Not enough stock','স্টক যথেষ্ট নয়'));
+ it.q=q;it.pr=pr;it.lt=null;sd.ed=null;fillV()}
+const custAll=()=>{const m={};db.sales.slice().sort((a,b)=>a.ts-b.ts).forEach(b=>{const ph=(b.cp||'').trim(),n=(b.cn||'').trim();if(!ph&&!n)return;const k=ph||'~'+n;const c=m[k]=m[k]||{ph,n:''};if(n)c.n=n;if(ph)c.ph=ph});return Object.values(m)};
+function custDl(){const C=custAll();return `<datalist id="dl_cn">${C.filter(c=>c.n).map(c=>`<option value="${esc(c.n)}" label="${esc(c.ph)}">`).join('')}</datalist><datalist id="dl_cp">${C.filter(c=>c.ph).map(c=>`<option value="${esc(c.ph)}" label="${esc(c.n)}">`).join('')}</datalist>`}
+function custPick(w){const C=custAll(),n=sd.cn.trim(),h=sd.cp.trim();
+ if(w==='n'&&n&&!h){const m=C.filter(c=>c.n===n&&c.ph);if(m.length===1){sd.cp=m[0].ph;if($('s_h'))$('s_h').value=sd.cp}}
+ if(w==='h'&&h&&!n){const m=C.find(c=>c.ph===h&&c.n);if(m){sd.cn=m.n;if($('s_n'))$('s_n').value=sd.cn}}}
+function sgShow(w){const e=$('sg_'+w);if(!e)return;const q=(w==='n'?sd.cn:sd.cp).trim().toLowerCase();
+ const C=custAll().filter(c=>(w==='n'?c.n:c.ph)&&((w==='n'?c.n:c.ph).toLowerCase().includes(q))&&!(c.n.trim()===sd.cn.trim()&&c.ph===sd.cp.trim())).slice(0,5);
+ e.innerHTML=C.map(c=>`<div class="sgi" onpointerdown="event.preventDefault();sgPick(${JSON.stringify(c.ph).replace(/"/g,'&quot;')},${JSON.stringify(c.n).replace(/"/g,'&quot;')})"><b>${esc(c.n||'—')}</b><span>${esc(c.ph)}</span></div>`).join('');e.classList.toggle('on',C.length>0)}
+function sgHide(){document.querySelectorAll('.sgb').forEach(e=>e.classList.remove('on'))}
+function sgPick(ph,n){sd.cn=n||'';sd.cp=ph||'';$('s_n').value=sd.cn;$('s_h').value=sd.cp;sgHide();calc()}
+function sgView(el){setTimeout(()=>{try{el.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}},350)}
+function custHint(){const e=$('sCust');if(!e)return;const n=sd.cn.trim(),h=sd.cp.trim(),own=sEditId!==null?sOld():null;
+ let t=0;if(h||n)db.sales.forEach(b=>{if(own&&b.id===own.id)return;if(h?(b.cp||'').trim()===h:(b.cn||'').trim()===n)t+=dueLeft(b)});
+ t=r2(t);e.innerHTML=t>0?'<div class="warnbx" style="margin-top:8px">'+L('Previous due of this customer','এই কাস্টমারের পুরনো বাকি')+': <b>'+money(t)+'</b></div>':''}
+const PAYN=m=>payName(m);
+function saleConfirm(c,n,h){
+ const pcs=sum(sd.items,i=>i.q),R=(a,b,x)=>`<div class="row" style="padding:7px 0;${x||''}"><span>${a}</span><b>${b}</b></div>`;
+ $('mdl').innerHTML=`<div class="mb" style="text-align:left"><h3 style="text-align:center;margin-bottom:12px">${L('Confirm this sale?','বিক্রি নিশ্চিত করবেন?')}</h3>`
+  +R(L('Products / pieces','প্রোডাক্ট / পিস'),sd.items.length+' / '+pcs)
+  +(c.bd>0?R(L('Discount','ডিস্কাউন্ট'),'−'+money(c.bd)):'')
+  +R(L('Total','মোট'),money(c.total),'font-size:20px;border-top:1px solid var(--line);margin-top:4px;padding-top:10px')
+  +(sd.pay==='split'?R(L('Cash','ক্যাশ'),money(+sd.sc||0))+R(L('Sebaka','সেবাকা'),money(+sd.ss||0)):R(L('Payment','পেমেন্ট'),esc(PAYN(sd.pay))))
+  +R(L('Paid','দিয়েছে'),money(c.paid))
+  +(c.due>0?R(L('Due','বাকি'),'<span style="color:var(--err)">'+money(c.due)+'</span>'):'')
+  +((n||h)?R(L('Customer','কাস্টমার'),esc(n||'')+(h?' '+esc(h):'')):'')
+  +`<button class="btn apb" style="width:100%;margin-top:16px" onclick="closeM();doSale(true)">${L('Confirm','নিশ্চিত করুন')}</button><button class="btn apb" style="width:100%;margin-top:10px" onclick="closeM()">${L('Go back','ফিরে যান')}</button></div>`;
+ $('mdl').classList.add('on')}
+function saleDone(b,upd){
+ $('mdl').innerHTML=`<div class="mb"><h3 style="margin-bottom:6px">✔ ${upd?L('Sale updated','বিক্রি আপডেট হয়েছে'):L('Sale saved','বিক্রি সেভ হয়েছে')}</h3><p style="margin:0 0 14px">${money(b.total)}${b.due>0?' · '+L('Due','বাকি')+' '+money(b.due):''}</p>`
+  +`<button class="btn apb" style="width:100%" onclick="shareBill()">${L('Share bill','বিল শেয়ার')}</button><button class="btn apb" style="width:100%;margin-top:10px" onclick="closeM()">${L('Close','বন্ধ করুন')}</button></div>`;
+ $('mdl').classList.add('on')}
+const holdTot=h=>Math.max(0,sum(h.d.items,it=>lineOf(it).t)-(+h.d.bd||0));
+function holdBill(){
+ if(!sd.items.length)return say(L('Add at least one product','অন্তত একটা প্রোডাক্ট যোগ করুন'));
+ const d={};['items','bd','tot','cn','cp','paid','pay','memo','sc','ss'].forEach(k=>d[k]=JSON.parse(JSON.stringify(sd[k]===undefined?'':sd[k])));
+ (db.holds=db.holds||[]).push({id:Date.now(),ts:Date.now(),d});
+ Object.assign(sd,{items:[],mq:{},q:'1',pr:'',lt:'',pc:'',src:'p',bd:'',tot:'',cn:'',cp:'',paid:'',pay:'cash',memo:'',sc:'',ss:'',ed:null});
+ sv();say(L('Bill put on hold','বিল হোল্ডে রাখা হয়েছে'));shopRender();$('shB').scrollTop=0}
+function holdResume(id){
+ if(sd.items.length)return say(L('Hold or save the current bill first','আগে বর্তমান বিল হোল্ড বা সেভ করুন'));
+ const h=(db.holds||[]).find(x=>x.id===id);if(!h)return;
+ Object.assign(sd,h.d,{mq:{},q:'1',pr:'',lt:'',pc:'',src:'p',ed:null});
+ db.holds=db.holds.filter(x=>x.id!==id);sv();shopRender();$('shB').scrollTop=0}
+function holdDel(id){db.holds=(db.holds||[]).filter(x=>x.id!==id);sv();shopRender()}
+function holdCard(){const H=db.holds||[];if(!H.length)return '';
+ return `<div class="card apc"><b>${L('Bills on hold','হোল্ডে থাকা বিল')} (${H.length})</b>`+H.slice().sort((a,b)=>b.ts-a.ts).map(h=>`<div class="row" style="padding:10px 0;border-bottom:1px dashed var(--line);align-items:center"><span onclick="holdResume(${h.id})" style="cursor:pointer;flex:1">${esc(h.d.cn||L('No name','নামহীন'))} · ${sum(h.d.items,i=>i.q)} ${L('pcs','পিস')} · ${tmf(h.ts)} <span style="color:var(--muted)">↩</span></span><b>${money(holdTot(h))}<button onclick="holdDel(${h.id})" aria-label="x" style="margin-left:6px;border:0;background:none;color:var(--err);font-size:20px;cursor:pointer">×</button></b></div>`).join('')+`<div style="font-size:14px;color:var(--muted);margin-top:8px">${L('Tap a bill to continue it','চালিয়ে যেতে বিলে ট্যাপ করুন')}</div></div>`}
+const spSum=()=>(+sd.sc||0)+(+sd.ss||0);
+function spMode(){const on=sd.pay==='split';if($('sSplit'))$('sSplit').style.display=on?'grid':'none';if(on&&!sd.sc&&!sd.ss){/* nothing */}const a=$('s_a');if(a){a.readOnly=on;a.style.opacity=on?'.6':''}}
 function calc(){
  const R=sd.items.map(lineOf),sub=sum(R,r=>r.t),bd=Math.min(Math.max(+sd.bd||0,0),sub),auto=sub-bd,man=sd.tot!=='',total=man?Math.max(+sd.tot||0,0):auto,cost=sum(R,r=>r.cost),profit=total-cost,pct=cost>0?profit/cost*100:0,
-  paid=sd.paid===''?total:Math.min(Math.max(+sd.paid||0,0),total),due=total-paid;
+  paid=sd.pay==='split'?Math.min(spSum(),total):sd.paid===''?total:Math.min(Math.max(+sd.paid||0,0),total),due=total-paid;
  if($('s_T')){
   if(document.activeElement!==$('s_T'))$('s_T').value=man?sd.tot:String(Math.round(auto*100)/100);
   $('sAuto').innerHTML=L('Auto total','অটো মোট')+': '+money(auto)+(man?` <button onclick="resetTot()" style="margin-left:6px;padding:3px 10px;font:inherit;font-size:15px;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:12px;cursor:pointer">↺ ${L('Use auto','অটো করুন')}</button>`:'');
+  {const w=$('sWarn');if(w)w.innerHTML=R.length&&profit<-0.005?'<div class="warnbx">⚠ '+L('This bill is at a loss','এই বিলে লোকসান হচ্ছে')+': '+money(profit)+'</div>':''}
   $('sP').textContent=money(profit);$('sPc').textContent=(Math.round(pct*10)/10)+'%';
   $('sP').className=$('sPc').className=profit<0?'low':'';
+  custHint();
+  if(sd.pay==='split'){const a=$('s_a');if(a){a.readOnly=true;a.style.opacity='.6';a.value=String(paid)}const t=$('sSpT');if(t){const r=r2(total-spSum());t.innerHTML=L('Entered','দেওয়া হয়েছে')+': <b>'+money(spSum())+'</b> · '+(r>=0?L('Remaining','বাকি')+': <b>'+money(r)+'</b>':'<b style="color:var(--err)">'+L('More than total','মোটের চেয়ে বেশি')+'</b>')}}else{const a=$('s_a');if(a&&a.readOnly){a.readOnly=false;a.style.opacity='';a.value=sd.paid}}
   $('sPaid').textContent=money(paid);$('sDue').textContent=money(due);$('sDue').className=due>0?'low':'';
   $('sNeed').textContent=due>0?L('Due – name and phone are required','বাকি আছে – নাম ও নাম্বার দেওয়া বাধ্যতামূলক'):L('Optional (required only if there is a due)','ঐচ্ছিক (বাকি থাকলে বাধ্যতামূলক)');
  }
@@ -2145,14 +2215,14 @@ function mxDT(){return sum(Object.keys(mxD),k=>mxD[k]||0)}
 /* main screen: one button + short summary of what was picked */
 function mxRender(p,vs){
  const el=$('s_v');if(!el)return;
- if(!p||!vs.length){el.innerHTML='<span style="color:var(--muted)">—</span>';mxTot();return}
+ if(!p||!vs.length){el.innerHTML=`<button type="button" class="btn" style="margin-top:0" onclick="mxOpen()">${L('Choose colour / size / quantity','কালার / সাইজ / পরিমাণ বাছুন')}</button>`;mxTot();return}
  mxTot();
  const cs=[];Object.keys(sd.mq).forEach(k=>{const v=p.v[+k];if(v&&sd.mq[k]>0&&!cs.includes(v.c))cs.push(v.c)});
  const tt=sum(Object.keys(sd.mq),k=>sd.mq[k]);
  el.innerHTML=`<button type="button" class="btn" style="margin-top:0" onclick="mxOpen()">${tt?L('Change colour / size / quantity','কালার / সাইজ / পরিমাণ বদলান')+' ('+tt+' '+L('pcs','পিস')+')':L('Choose colour / size / quantity','কালার / সাইজ / পরিমাণ বাছুন')}</button>`
   +(cs.length?`<div style="margin-top:8px;font-size:15px">`+cs.map(c=>{const r=mxLine(p,sd.mq,c);return `<div style="padding:4px 0;border-bottom:1px dashed var(--line)"><b>${esc(c)}</b>: ${r.n} ${L('pcs','পিস')} <span style="color:var(--muted)">— ${r.t}</span></div>`}).join('')+`</div>`:'');
 }
-function mxOpen(){const q=mxCur();if(!q||!q.vs.length)return say(L('Select product and model','প্রোডাক্ট ও মডেল বেছে নিন'));mxD=Object.assign({},sd.mq);mxCol=null;mxBak=null;mxWin();$('mdl').classList.add('on')}
+function mxOpen(){const q=mxCur();if(!q||!q.vs.length)return say(L('Add stock first.','আগে স্টকে পণ্য যোগ করুন।'));mxD=Object.assign({},sd.mq);mxCol=null;mxBak=null;mxWin();$('mdl').classList.add('on')}
 /* window: step 1 = colours, step 2 = sizes of one colour */
 function mxWin(){
  const q=mxCur();if(!q){closeM();return}
@@ -2196,34 +2266,38 @@ function lineSync(){
  else if(sd.src==='c'){if(sd.pc===''){sd.pr='';sd.lt=''}else if(b>0){const lt=r2(b*(1+(+sd.pc||0)/100)*q);sd.lt=String(lt);sd.pr=String(r2(lt/q))}}
  else{sd.lt=sd.pr!==''?String(r2((+sd.pr||0)*q)):'';sd.pc=pcOf(+sd.pr||0)}
  ['s_pr','s_lt','s_pc'].forEach((id,i)=>{const e=$(id);if(e&&document.activeElement!==e)e.value=[sd.pr,sd.lt,sd.pc][i]});
+ {const w=$('sLoss'),pr=+sd.pr||0;if(w)w.innerHTML=b>0&&pr>0&&pr<b?'<div class="warnbx">⚠ '+L('Price is below buy price','এই দাম ক্রয়মূল্যের (')+(L('',money(b)+') নিচে — লোকসান হবে'))+'</div>':''}
 }
 function inQ(v){sd.q=v;lineSync()}
 function inPr(v){sd.pr=v;sd.src='p';lineSync()}
 function inLt(v){sd.lt=v;sd.src='t';lineSync()}
 function inPc(v){sd.pc=v;sd.src='c';lineSync()}
-function useEst(v){sd.pr=String(v);sd.src='p';$('s_pr').value=sd.pr;lineSync()}
+function useEst(v){if(!(+v>0)){say(db.products.some(x=>String(x.id)===sd.p)?L('No sell price saved for this product','এই প্রোডাক্টের বিক্রয়মূল্য সেভ করা নেই'):L('Add stock first.','আগে স্টকে পণ্য যোগ করুন।'));return}sd.pr=String(v);sd.src='p';$('s_pr').value=sd.pr;lineSync()}
 function resetTot(){sd.tot='';calc()}
-function delItem(i){sd.items.splice(i,1);fillV()}
-function doSale(){
+function delItem(i){sd.items.splice(i,1);sd.ed=null;fillV()}
+function doSale(ok){
  const E=sOld();if(sEditId!==null&&!E){sEditEnd();shopRender();return}
  if(!sd.items.length)return say(L('Add at least one product','অন্তত একটা প্রোডাক্ট যোগ করুন'));
  const c=calc(),n=sd.cn.trim(),h=sd.cp.trim(),m=sd.memo.trim();
  if((+sd.bd||0)>c.sub)return say(L('Bill discount is more than the amount','বিলের ডিস্কাউন্ট মোট টাকার বেশি'));
  if(c.total<=0)return say(L('Total is zero','মোট টাকা শূন্য'));
- if(sd.paid!==''&&(+sd.paid||0)>c.total)return say(L('Paid is more than total','মোট টাকার চেয়ে বেশি দিয়েছে'));
+ if(sd.pay==='split'){if(!(spSum()>0))return say(L('Enter cash and Sebaka amounts','ক্যাশ ও সেবাকার টাকা লিখুন'));if(spSum()>c.total+0.005)return say(L('Paid is more than total','মোট টাকার চেয়ে বেশি দিয়েছে'))}
+ else if(sd.paid!==''&&(+sd.paid||0)>c.total)return say(L('Paid is more than total','মোট টাকার চেয়ে বেশি দিয়েছে'));
  if(c.due>0&&(!n||!h))return say(L('Name and phone are required for due','বাকি থাকলে নাম ও নাম্বার দিতে হবে'));
  if(m&&db.sales.some(x=>(!E||x.id!==E.id)&&String(x.memo||'')===m))return say(L('This memo no. is already used','এই মেমো নং আগে ব্যবহার হয়েছে'));
  if(E&&c.due+0.005<colOf(E.id))return say(L('Due cannot be less than the '+money(colOf(E.id))+' already collected','বাকি, আগে আদায় হওয়া '+money(colOf(E.id))+'-এর কম হতে পারবে না'));
  for(const it of sd.items){const p=db.products.find(x=>x.id===it.pid),v=p&&p.v.find(x=>x.s===it.s&&x.c===it.c);
   if(!v){if(E)continue;return say(L('Not enough stock','স্টক যথেষ্ট নয়'))}
   if(inCart(it.pid,it.s,it.c)>v.q+sBack(it.pid,it.s,it.c))return say(L('Not enough stock','স্টক যথেষ্ট নয়'))}
+ if(ok!==true){saleConfirm(c,n,h);return}
  if(E)stockBack(E);
  const items=sd.items.map(it=>{const p=db.products.find(x=>x.id===it.pid),v=p&&p.v.find(x=>x.s===it.s&&x.c===it.c);if(v)v.q-=it.q;const cb=it.cb!=null?it.cb:(p?(+p.buy||0):0);return {pid:it.pid,pn:p?p.name:it.pn,cat:p?(p.cat||''):(it.cat||''),s:it.s,c:it.c,q:it.q,price:it.lt!=null?r2(it.lt/it.q):it.pr,amt:it.lt!=null?it.lt:null,cost:cb*it.q,disc:it.d,total:(it.lt!=null?it.lt:it.pr*it.q)-it.d}});
- const nb={id:E?E.id:Date.now(),ts:E?E.ts:Date.now(),memo:m,items,sub:c.sub,bdisc:c.bd,adj:c.total-c.auto,disc:sum(items,i=>i.disc)+c.bd,total:c.total,cost:c.cost,profit:c.profit,paid:c.paid,due:c.due,pay:sd.pay,cn:n,cp:h};
+ const nb={id:E?E.id:Date.now(),ts:E?E.ts:Date.now(),memo:m,items,sub:c.sub,bdisc:c.bd,adj:c.total-c.auto,disc:sum(items,i=>i.disc)+c.bd,total:c.total,cost:c.cost,profit:c.profit,paid:c.paid,due:c.due,pay:sd.pay==='split'?((+sd.sc||0)>=(+sd.ss||0)?'cash':'sebaka'):sd.pay,cn:n,cp:h};
+ if(sd.pay==='split'){nb.pays=[];if(+sd.sc>0)nb.pays.push({m:'cash',a:r2(+sd.sc)});if(+sd.ss>0)nb.pays.push({m:'sebaka',a:r2(+sd.ss)})}
  if(E){db.sales[db.sales.indexOf(E)]=nb;sEditEnd()}
- else{db.sales.push(nb);Object.assign(sd,{items:[],bd:'',tot:'',cn:'',cp:'',paid:'',memo:''})}
+ else{db.sales.push(nb);Object.assign(sd,{items:[],bd:'',tot:'',cn:'',cp:'',paid:'',memo:'',sc:'',ss:'',pay:'cash'})}
  bill=nb;sv();
- say(E?L('Sale updated','বিক্রি আপডেট হয়েছে'):L('Sale saved','বিক্রি সেভ হয়েছে'));shopRender();$('shB').scrollTop=0;
+ say(E?L('Sale updated','বিক্রি আপডেট হয়েছে'):L('Sale saved','বিক্রি সেভ হয়েছে'));shopRender();$('shB').scrollTop=0;saleDone(nb,!!E);
 }
 function billText(b){
  const h=db.shop,I=itemsOf(b);
@@ -2231,7 +2305,80 @@ function billText(b){
  .concat(I.map((i,k)=>(k+1)+'. '+i.pn+(i.c?' ('+i.c+'/'+i.s+')':'')+' × '+i.q+' @ '+i.price+(i.amt!=null?' = '+i.amt:'')+(i.disc?'  −'+i.disc:'')))
  .concat(['------------',b.sub!=null?L('Subtotal','সাবটোটাল')+': '+money(b.sub):'',b.bdisc?L('Bill discount','বিল ডিস্কাউন্ট')+': '+money(b.bdisc):'',b.adj?L('Adjustment','সমন্বয়')+': '+(b.adj>0?'+':'−')+money(Math.abs(b.adj)):'','Total: '+money(b.total),'Paid: '+money(b.paid),b.due>0?'Due: '+money(b.due):'',b.cn?'Customer: '+b.cn+' '+b.cp:'']).filter(Boolean).join('\n');
 }
-function shareBill(){const t=billText(bill);try{if(navigator.share)navigator.share({text:t});else navigator.clipboard.writeText(t).then(()=>say(L('Bill copied','বিল কপি হয়েছে')))}catch(e){}}
+/* ===== Receipt image (POS-slip style) : drawn on a canvas, shared as PNG ===== */
+const RCF="'Hind Siliguri','Noto Sans Bengali','Noto Sans',system-ui,sans-serif";
+function receiptCanvas(b){
+ const W=380,P=22,S=2,I=itemsOf(b),h=db.shop||{},cv=document.createElement('canvas');cv.width=W*S;cv.height=4000*S;
+ const x=cv.getContext('2d');x.scale(S,S);x.textBaseline='alphabetic';
+ let y=0;const INK='#1b2b24',MUT='#5b6b63',LN='#b9c4be';
+ const font=(sz,w)=>x.font=(w||400)+' '+sz+'px '+RCF;
+ const T=(t,px,py,o)=>{o=o||{};font(o.sz||15,o.w);x.fillStyle=o.c||INK;x.textAlign=o.a||'left';x.fillText(String(t),px,py)};
+ const wrap=(t,mw,o)=>{font(o.sz,o.w);const out=[];String(t).split('\n').forEach(par=>{let ln='';par.split(' ').forEach(w=>{const tr=ln?ln+' '+w:w;if(x.measureText(tr).width>mw&&ln){out.push(ln);ln=w}else ln=tr});out.push(ln)});return out};
+ const dash=()=>{x.strokeStyle=LN;x.setLineDash([4,3]);x.lineWidth=1;x.beginPath();x.moveTo(P,y);x.lineTo(W-P,y);x.stroke();x.setLineDash([]);y+=14};
+ const row=(a,bv,o)=>{o=o||{};T(a,P,y,{sz:o.sz||15,w:o.w,c:o.c});T(bv,W-P,y,{sz:o.sz||15,w:o.w||600,c:o.vc||o.c,a:'right'});y+=(o.gap||22)};
+ const m=n=>(+n||0).toLocaleString('en-US',{maximumFractionDigits:2});
+ const cur=db.cur||'';
+ /* paper */
+ x.fillStyle='#EDF1EE';x.fillRect(0,0,W,4000);
+ x.fillStyle='#fff';x.fillRect(0,0,W,4000);
+ y=30;
+ /* header */
+ wrap(h.name||'',W-2*P,{sz:24,w:700}).forEach(l=>{T(l,W/2,y,{sz:24,w:700,a:'center',c:'#0F5A45'});y+=28});
+ if(h.phone){T(h.phone,W/2,y,{sz:14,a:'center',c:MUT});y+=20}
+ if(h.addr){wrap(h.addr,W-2*P,{sz:13}).forEach(l=>{T(l,W/2,y,{sz:13,a:'center',c:MUT});y+=18})}
+ if(h.vat){T('VAT: '+h.vat,W/2,y,{sz:13,a:'center',c:MUT});y+=18}
+ y+=8;dash();
+ T(L('SALES RECEIPT','বিক্রয় রসিদ'),W/2,y+4,{sz:16,w:700,a:'center'});y+=24;dash();
+ /* meta */
+ const dt=new Date(b.ts);
+ row(L('Bill no.','বিল নং'),(b.memo?'#'+b.memo+' · ':'')+saleNo(b),{sz:14,gap:20});
+ row(L('Date','তারিখ'),dt.toLocaleDateString('en-GB')+'  '+dt.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}),{sz:14,gap:20});
+ if(b.cn||b.cp)row(L('Customer','কাস্টমার'),[b.cn,b.cp].filter(Boolean).join(' · '),{sz:14,gap:20});
+ y+=2;dash();
+ /* items */
+ T(L('Item','পণ্য'),P,y,{sz:13,w:700,c:MUT});T(L('Amount','টাকা'),W-P,y,{sz:13,w:700,c:MUT,a:'right'});y+=8;
+ I.forEach((i,k)=>{
+  y+=14;const nm=(k+1)+'. '+(i.pn||'');
+  wrap(nm,W-2*P-80,{sz:15,w:600}).forEach((l,j)=>{T(l,P,y,{sz:15,w:600});if(j===0)T(m(i.amt!=null?i.amt:i.q*i.price),W-P,y,{sz:15,w:600,a:'right'});y+=19});
+  const sub=[(i.c||i.s)?[i.c,i.s].filter(Boolean).join(' / '):'',i.q+' × '+m(i.price)].filter(Boolean).join('   ');
+  T(sub,P+14,y,{sz:13,c:MUT});y+=17;
+  if(i.disc>0){T(L('Discount','ছাড়'),P+14,y,{sz:13,c:MUT});T('−'+m(i.disc),W-P,y,{sz:13,c:MUT,a:'right'});y+=17}
+ });
+ y+=2;dash();
+ /* totals */
+ if(b.sub!=null&&(b.bdisc||b.adj))row(L('Subtotal','সাবটোটাল'),m(b.sub),{sz:14,w:400,gap:20});
+ if(b.bdisc)row(L('Bill discount','বিল ছাড়'),'−'+m(b.bdisc),{sz:14,w:400,gap:20});
+ if(b.adj)row(L('Adjustment','সমন্বয়'),(b.adj>0?'+':'−')+m(Math.abs(b.adj)),{sz:14,w:400,gap:20});
+ y+=6;x.fillStyle='#0F5A45';x.fillRect(P-6,y-20,W-2*P+12,36);
+ T(L('TOTAL','সর্বমোট'),P,y+4,{sz:18,w:700,c:'#fff'});T(m(b.total)+' '+cur,W-P,y+4,{sz:20,w:700,c:'#fff',a:'right'});y+=40;
+ /* payments */
+ const pays=b.pays&&b.pays.length?b.pays:[{m:b.pay,a:b.paid}];
+ pays.filter(p=>p.a>0).forEach(p=>row(L('Paid','পরিশোধ')+' ('+payName(p.m)+')',m(p.a),{sz:14,w:400,gap:20}));
+ if(b.due>0)row(L('DUE','বাকি'),m(b.due)+' '+cur,{sz:16,w:700,c:'#C6452F',gap:24});
+ y+=4;dash();
+ /* footer */
+ T(h.foot||L('Thank you for shopping with us!','আপনাকে ধন্যবাদ, আবার আসবেন!'),W/2,y+8,{sz:15,w:600,a:'center',c:'#0F5A45'});y+=30;
+ T(L('This is a computer generated receipt','এটি কম্পিউটার তৈরি রসিদ'),W/2,y,{sz:11,a:'center',c:MUT});y+=26;
+ /* crop + torn edges */
+ const H=Math.ceil(y),F=document.createElement('canvas');F.width=(W+32)*S;F.height=(H+32)*S;
+ const f=F.getContext('2d');f.scale(S,S);f.fillStyle='#DDE5E0';f.fillRect(0,0,W+32,H+32);
+ f.save();f.shadowColor='rgba(0,0,0,.18)';f.shadowBlur=14;f.shadowOffsetY=3;f.fillStyle='#fff';
+ f.beginPath();f.moveTo(16,16);for(let a=16;a<W+16;a+=10){f.lineTo(a+5,10);f.lineTo(a+10,16)}
+ f.lineTo(W+16,H+16);for(let a=W+16;a>16;a-=10){f.lineTo(a-5,H+22);f.lineTo(a-10,H+16)}f.closePath();f.fill();f.restore();
+ f.save();f.beginPath();f.moveTo(16,16);for(let a=16;a<W+16;a+=10){f.lineTo(a+5,10);f.lineTo(a+10,16)}f.lineTo(W+16,H+16);for(let a=W+16;a>16;a-=10){f.lineTo(a-5,H+22);f.lineTo(a-10,H+16)}f.closePath();f.clip();
+ f.drawImage(cv,0,0,W*S,H*S,16,16,W,H);f.restore();
+ return F}
+async function shareBill(b){
+ b=b&&b.id?b:bill;if(!b)return;
+ try{await document.fonts.ready}catch(e){}
+ let cv;try{cv=receiptCanvas(b)}catch(e){say(L('Could not make the bill image','বিলের ছবি বানানো যায়নি'));return}
+ cv.toBlob(async bl=>{
+  if(!bl){say(L('Could not make the bill image','বিলের ছবি বানানো যায়নি'));return}
+  const name='bill-'+saleNo(b).replace(/\s+/g,'')+'.png',file=new File([bl],name,{type:'image/png'});
+  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:(db.shop&&db.shop.name)||'Bill'});return}}catch(e){if(e&&e.name==='AbortError')return}
+  const u=URL.createObjectURL(bl),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);
+  say(L('Bill image saved','বিলের ছবি সেভ হয়েছে'))
+ },'image/png')}
 const SZ=Array.from({length:22},(_,i)=>String(20+2*i));
 let dr={cols:[],act:-1,sel:null,src:'s',n:1};
 const alloc=c=>sum(Object.values(c.z),x=>x);
@@ -3676,6 +3823,171 @@ html body main .nav a.big .lbl{font-size:clamp(24px,6.8vw,30px)!important;font-w
 html:not([data-theme="dark"]) body main .nav a.big .lbl{background-color:#0F5A45!important;background-image:linear-gradient(180deg,#34937420,#34937400),linear-gradient(180deg,#2F8A6C 0%,#177358 38%,#0F5A45 64%,#0A4636 100%)!important;background-size:100% 100%!important;filter:url(#kbTextD) url(#hdLblL)!important}
 html[data-theme="dark"] body #shop>.sh h2{color:#0A3F31!important;-webkit-text-fill-color:#0A3F31!important}
 html[data-theme="dark"] body #shop>.sh .bk,html[data-theme="dark"] body #shop>.sh>#shSet{color:#0A3F31!important}
+</style>
+<style id="alk-sales-add-product-card">
+/* Sales > Add product card: same card effect as the sign-in card (grain + inner neumorphic shadow), pill inputs / buttons as in the reference picture.
+   Dark mode uses the same light card (no green), exactly like the sign-in card. */
+html body #shop .card.apc{--ink:#173D30;--muted:#506D60;--line:#D5E3DB;--page:#F1F6F3;
+ color:#173D30!important;border:1px solid #E0EBE4!important;border-radius:26px!important;padding:24px 20px!important;
+ background-color:#EEF4F0!important;
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .06  0 0 0 0 .22  0 0 0 0 .16  .5 0 0 0 -.2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),linear-gradient(145deg,#EAF2ED,#F8FBF9)!important;background-size:200px 200px,100% 100%!important;background-repeat:repeat,no-repeat!important;
+ box-shadow:inset 5px 5px 11px rgba(15,70,52,.13),inset -5px -5px 11px rgba(255,255,255,.98),0 1px 0 rgba(255,255,255,.85)!important}
+html body #shop .card.apc .fm{gap:18px 14px!important}
+html body #shop .card.apc .lb{color:#173D30!important;font-weight:600!important;font-size:15px!important;margin:0 0 7px 4px!important}
+/* pill inputs, pressed-in (inner shadow) */
+html body #shop .card.apc .fm input,html body #shop .card.apc .fm select{
+ height:52px!important;padding:0 15px!important;border-radius:13px!important;border:1px solid #E0EBE4!important;
+ background-color:#EEF4F0!important;background-image:linear-gradient(145deg,#EAF2ED,#F8FBF9)!important;color:#173D30!important;font-size:17px!important;outline:none!important;
+ box-shadow:inset 5px 5px 11px rgba(15,70,52,.13),inset -5px -5px 11px rgba(255,255,255,.98),0 1px 0 rgba(255,255,255,.85)!important;
+ -webkit-appearance:none;appearance:none}
+html body #shop .card.apc .fm select{padding-right:40px!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'%3E%3Cpath d='M1.5 1.5 7 7l5.5-5.5' fill='none' stroke='%23173D30' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"),linear-gradient(145deg,#EAF2ED,#F8FBF9)!important;background-repeat:no-repeat,no-repeat!important;background-position:right 15px center,0 0!important;background-size:14px 9px,100% 100%!important}
+html body #shop .card.apc .fm input::placeholder{color:#647D70!important;opacity:1}
+html body #shop .card.apc .fm input:focus,html body #shop .card.apc .fm select:focus{border-color:#8DB9A4!important;box-shadow:inset 3px 3px 8px rgba(15,70,52,.12),inset -3px -3px 8px rgba(255,255,255,.95),0 0 0 3px rgba(15,90,69,.10)!important}
+html body #shop .card.apc #sEst{color:#506D60!important;margin:12px 0 0 4px!important}
+html body #shop .card.apc [style*="dashed"]{border-color:#C9D9D0!important}
+/* pill buttons: yellow with grain + inner shade like the sign-in button, raised like the picture */
+html body #shop .card.apc .btn{position:relative;overflow:hidden;isolation:isolate;min-height:52px;padding:0 22px!important;border:0!important;border-radius:14px!important;
+ background-color:#FFD54F!important;background-image:none!important;background-size:auto!important;color:#0B2B22!important;font-weight:700!important;font-size:18px!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.55),6px 7px 14px rgba(124,91,13,.22),-4px -4px 10px rgba(255,255,255,.92)!important;
+ transition:transform .12s,box-shadow .12s,filter .12s}
+html body #shop .card.apc .btn::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .40  0 0 0 0 .26  0 0 0 0 .02  1.5 0 0 0 -.54'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),repeating-linear-gradient(0deg,rgba(90,50,0,.06) 0 1px,transparent 1px 4px),repeating-linear-gradient(90deg,rgba(90,50,0,.06) 0 1px,transparent 1px 4px);background-size:200px 200px,auto,auto}
+html body #shop .card.apc .btn:active{transform:translateY(1px) scale(.985);filter:brightness(1.04);
+ box-shadow:inset 3px 3px 9px rgba(110,70,0,.32),inset -2px -2px 6px rgba(255,255,255,.35),2px 3px 6px rgba(124,91,13,.18),-2px -2px 6px rgba(255,255,255,.85)!important}
+html body #shop .card.apc #s_v .btn{margin-top:0!important}
+/* dark mode: card stays light (same as light mode); button turns green like the sign-in button in dark mode */
+html[data-theme="dark"] body #shop .card.apc .btn{background-color:#0F5A45!important;background-image:linear-gradient(180deg,#2F8A6C 0%,#177358 35%,#0F5A45 62%,#0A4636 100%)!important;color:#FFFFFF!important;
+ text-shadow:0 -1px 0 rgba(0,0,0,.50),0 1px 0 rgba(255,255,255,.22)!important;
+ box-shadow:inset 2px 2px 3px rgba(255,255,255,.50),inset -2px -3px 4px rgba(0,0,0,.38),inset 0 0 0 1px rgba(255,255,255,.14),5px 6px 12px rgba(0,0,0,.22),-4px -4px 10px rgba(255,255,255,.55)!important}
+html[data-theme="dark"] body #shop .card.apc .btn::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .01  0 0 0 0 .10  0 0 0 0 .07  1.5 0 0 0 -.54'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),repeating-linear-gradient(0deg,rgba(0,30,20,.07) 0 1px,transparent 1px 4px),repeating-linear-gradient(90deg,rgba(0,30,20,.07) 0 1px,transparent 1px 4px)!important;background-size:200px 200px,auto,auto!important}
+html[data-theme="dark"] body #shop .card.apc .btn:active{box-shadow:inset -2px -2px 3px rgba(255,255,255,.35),inset 2px 3px 5px rgba(0,0,0,.42),inset 0 0 0 1px rgba(0,0,0,.10)!important}
+/* plain button colour, no texture (add-product card + sign-in button); all shadows / effects stay */
+html body #shop .card.apc .btn::before,html body #gate .mb .btn::before,html[data-theme="dark"] body #gate .gwrap .mb .btn::before,:root:not([data-theme="dark"]) #gate .mb .btn::before,:root[data-theme="dark"] #gate .mb .btn::before{display:none!important;background:none!important;background-image:none!important}
+html body #shop .card.apc .btn,html:not([data-theme="dark"]) body #gate .gwrap .mb .btn{background-image:none!important;background-color:#FFD54F!important;color:#0B2B22!important}
+html[data-theme="dark"] body #shop .card.apc .btn,html[data-theme="dark"] body #gate .gwrap .mb .btn{background-image:none!important;background-color:#0F5A45!important}
+/* small "Use sell price" button inside the stock-estimate line */
+html body #shop .card.apc #sEst{line-height:2.1!important}
+html body #shop .card.apc #sEst button{background:#FFD54F!important;color:#0B2B22!important;border:0!important;border-radius:10px!important;padding:5px 12px!important;font-weight:700!important;font-size:15px!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),3px 4px 8px rgba(124,91,13,.2),-2px -2px 6px rgba(255,255,255,.9)!important}
+html[data-theme="dark"] body #shop .card.apc #sEst button{background:#0F5A45!important;color:#FFFFFF!important;box-shadow:inset 1px 1px 2px rgba(255,255,255,.4),inset -1px -2px 3px rgba(0,0,0,.35),3px 4px 8px rgba(0,0,0,.22),-2px -2px 6px rgba(255,255,255,.5)!important}
+/* light mode: card is the same plain white as the other cards (no texture); dark mode keeps the textured light card */
+html:not([data-theme="dark"]) body #shop .card.apc{background-color:#FFFFFF!important;background-image:none!important}
+/* input / select boxes: plain white in both modes, inner-shadow effect unchanged */
+html body #shop .card.apc .fm input,html body #shop .card.apc .fm select{background-color:#FFFFFF!important;background-image:none!important}
+html body #shop .card.apc .fm select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'%3E%3Cpath d='M1.5 1.5 7 7l5.5-5.5' fill='none' stroke='%23173D30' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 15px center!important;background-size:14px 9px!important}
+/* card buttons: colour only + one soft, smooth drop shadow (no inner shadows / glow / text-shadow) */
+html body #shop .card.apc .btn,html body #shop .card.apc #sEst button{box-shadow:0 1px 2px rgba(124,91,13,.10),0 4px 8px rgba(124,91,13,.12),0 12px 24px rgba(124,91,13,.14)!important;text-shadow:none!important;filter:none!important;transform:none!important;transition:box-shadow .2s ease!important}
+html body #shop .card.apc .btn:active,html body #shop .card.apc #sEst button:active{box-shadow:0 1px 2px rgba(124,91,13,.12),0 3px 6px rgba(124,91,13,.14)!important;filter:none!important;transform:none!important}
+html[data-theme="dark"] body #shop .card.apc .btn,html[data-theme="dark"] body #shop .card.apc #sEst button{box-shadow:0 1px 2px rgba(11,43,34,.14),0 4px 8px rgba(11,43,34,.16),0 12px 24px rgba(11,43,34,.20)!important;text-shadow:none!important}
+html[data-theme="dark"] body #shop .card.apc .btn:active,html[data-theme="dark"] body #shop .card.apc #sEst button:active{box-shadow:0 1px 2px rgba(11,43,34,.16),0 3px 6px rgba(11,43,34,.18)!important}
+/* stock-estimate row: button first, text beside it on the same line, Add product button below */
+html body #shop .card.apc #sEst{display:flex!important;align-items:center!important;gap:12px!important;margin:14px 0 14px 0!important;line-height:1.35!important}
+html body #shop .card.apc #sEst{align-items:stretch!important;line-height:1.35!important}
+html body #shop .card.apc #sEst button{flex:none!important;margin:0!important;white-space:nowrap!important;align-self:stretch!important;display:flex!important;align-items:center!important;justify-content:center!important}
+html body #shop .card.apc #sEst span{flex:1 1 auto!important;min-width:0!important;align-self:center!important;font-size:14px!important;line-height:1.35!important}
+/* toast popup: same soft-rounded shape as the card buttons (14px), smooth premium rise-in */
+html body .toast{border-radius:14px!important;border:0!important;box-shadow:0 1px 2px rgba(11,43,34,.14),0 8px 18px rgba(11,43,34,.20),0 18px 40px rgba(11,43,34,.22)!important;
+ opacity:0!important;visibility:hidden;transform:translate(-50%,28px) scale(.94)!important;filter:blur(3px);will-change:transform,opacity,filter;
+ transition:opacity .38s cubic-bezier(.22,1,.36,1),transform .55s cubic-bezier(.16,1,.3,1),filter .38s ease,visibility 0s linear .55s!important}
+html body .toast.on{opacity:1!important;visibility:visible;transform:translate(-50%,0) scale(1)!important;filter:blur(0);
+ transition:opacity .38s cubic-bezier(.22,1,.36,1),transform .6s cubic-bezier(.16,1,.3,1),filter .38s ease,visibility 0s!important}
+/* sell / save buttons: same look as the card buttons */
+
+html body #shop button.btn.apb{position:relative;overflow:hidden;isolation:isolate;min-height:52px;padding:0 22px!important;border:0!important;border-radius:14px!important;
+ background-color:#FFD54F!important;background-image:none!important;background-size:auto!important;color:#0B2B22!important;font-weight:700!important;font-size:18px!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.55),6px 7px 14px rgba(124,91,13,.22),-4px -4px 10px rgba(255,255,255,.92)!important;
+ transition:transform .12s,box-shadow .12s,filter .12s}
+
+html body #shop button.btn.apb::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .40  0 0 0 0 .26  0 0 0 0 .02  1.5 0 0 0 -.54'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),repeating-linear-gradient(0deg,rgba(90,50,0,.06) 0 1px,transparent 1px 4px),repeating-linear-gradient(90deg,rgba(90,50,0,.06) 0 1px,transparent 1px 4px);background-size:200px 200px,auto,auto}
+
+html body #shop button.btn.apb:active{transform:translateY(1px) scale(.985);filter:brightness(1.04);
+ box-shadow:inset 3px 3px 9px rgba(110,70,0,.32),inset -2px -2px 6px rgba(255,255,255,.35),2px 3px 6px rgba(124,91,13,.18),-2px -2px 6px rgba(255,255,255,.85)!important}
+
+html[data-theme="dark"] body #shop button.btn.apb{background-color:#0F5A45!important;background-image:linear-gradient(180deg,#2F8A6C 0%,#177358 35%,#0F5A45 62%,#0A4636 100%)!important;color:#FFFFFF!important;
+ text-shadow:0 -1px 0 rgba(0,0,0,.50),0 1px 0 rgba(255,255,255,.22)!important;
+ box-shadow:inset 2px 2px 3px rgba(255,255,255,.50),inset -2px -3px 4px rgba(0,0,0,.38),inset 0 0 0 1px rgba(255,255,255,.14),5px 6px 12px rgba(0,0,0,.22),-4px -4px 10px rgba(255,255,255,.55)!important}
+
+html[data-theme="dark"] body #shop button.btn.apb::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .01  0 0 0 0 .10  0 0 0 0 .07  1.5 0 0 0 -.54'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),repeating-linear-gradient(0deg,rgba(0,30,20,.07) 0 1px,transparent 1px 4px),repeating-linear-gradient(90deg,rgba(0,30,20,.07) 0 1px,transparent 1px 4px)!important;background-size:200px 200px,auto,auto!important}
+
+html[data-theme="dark"] body #shop button.btn.apb:active{box-shadow:inset -2px -2px 3px rgba(255,255,255,.35),inset 2px 3px 5px rgba(0,0,0,.42),inset 0 0 0 1px rgba(0,0,0,.10)!important}
+
+html body #shop button.btn.apb::before{display:none!important;background:none!important;background-image:none!important}
+
+html body #shop button.btn.apb{background-image:none!important;background-color:#FFD54F!important;color:#0B2B22!important}
+
+html[data-theme="dark"] body #shop button.btn.apb{background-image:none!important;background-color:#0F5A45!important}
+
+html body #shop button.btn.apb{box-shadow:0 1px 2px rgba(124,91,13,.10),0 4px 8px rgba(124,91,13,.12),0 12px 24px rgba(124,91,13,.14)!important;text-shadow:none!important;filter:none!important;transform:none!important;transition:box-shadow .2s ease!important}
+
+html body #shop button.btn.apb:active{box-shadow:0 1px 2px rgba(124,91,13,.12),0 3px 6px rgba(124,91,13,.14)!important;filter:none!important;transform:none!important}
+
+html[data-theme="dark"] body #shop button.btn.apb{box-shadow:0 1px 2px rgba(11,43,34,.14),0 4px 8px rgba(11,43,34,.16),0 12px 24px rgba(11,43,34,.20)!important;text-shadow:none!important}
+
+html[data-theme="dark"] body #shop button.btn.apb:active{box-shadow:0 1px 2px rgba(11,43,34,.16),0 3px 6px rgba(11,43,34,.18)!important}
+html body #shop button.btn.apb{width:100%!important;margin-top:4px}
+/* four colour boxes: same soft shape + pressed-in effect as the inputs, colours unchanged */
+html body #shop .card.apc .kp>div{border-radius:14px!important;box-shadow:inset 4px 4px 9px rgba(15,70,52,.10),inset -4px -4px 9px rgba(255,255,255,.55),0 1px 0 rgba(255,255,255,.85)!important}
+html body #shop .card.apc .kp>div b{font-weight:800}
+html[data-theme="dark"] body #shop .card.apc .kp>div{box-shadow:inset 4px 4px 9px rgba(15,70,52,.10),inset -4px -4px 9px rgba(255,255,255,.55),0 1px 0 rgba(255,255,255,.85)!important}
+html[data-theme="dark"] body #shop .card.apc .kp>div span{color:#506D60!important}
+html[data-theme="dark"] body #shop .card.apc .kp>div:nth-child(1),html[data-theme="dark"] body #shop .card.apc .kp>div:nth-child(4){background:#D9F0E3!important;border-color:#BFE0CE!important}
+html[data-theme="dark"] body #shop .card.apc .kp>div:nth-child(1) b,html[data-theme="dark"] body #shop .card.apc .kp>div:nth-child(4) b{color:#0F5A45!important}
+html[data-theme="dark"] body #shop .card.apc .kp>div:nth-child(2){background:#FFF4D1!important;border-color:#F6D98B!important}
+html[data-theme="dark"] body #shop .card.apc .kp>div:nth-child(2) b{color:#0B2B22!important}
+html[data-theme="dark"] body #shop .card.apc .kp>div:nth-child(3){background:#FDE7E2!important;border-color:#F6C9C0!important}
+html[data-theme="dark"] body #shop .card.apc .kp>div:nth-child(3) b{color:#C6452F!important}
+
+html body #shop .card.apc #cartBox .row,html body #shop #cartBox.apc .row{border-color:#C9D9D0!important}
+/* dark mode: inputs keep the original border; only the pressed-in shadow is a little deeper so the box reads clearly */
+html[data-theme="dark"] body #shop .card.apc .fm input,html[data-theme="dark"] body #shop .card.apc .fm select{
+ box-shadow:inset 5px 6px 12px rgba(20,60,45,.30),inset -4px -4px 9px rgba(20,60,45,.10),0 1px 0 rgba(255,255,255,.85)!important}
+/* warnings: soft red note, same rounded shape as the cards' controls */
+html body #shop .warnbx{margin-top:12px;padding:10px 14px;border-radius:14px;background:#FDE7E2;border:1px solid #F6C9C0;color:#C6452F;font-weight:700;font-size:15px;line-height:1.35}
+html body #shop #cartBox .row{align-items:center}
+/* customer suggestions: custom list that opens directly under the tapped box */
+html body #shop .sgw{position:relative}
+html body #shop .sgb{display:none;position:absolute;top:calc(100% + 6px);left:0;width:max(100%,230px);z-index:30;background:#FFFFFF;border:1px solid #E0EBE4;border-radius:14px;padding:6px;box-shadow:0 2px 4px rgba(11,43,34,.08),0 10px 24px rgba(11,43,34,.18)}
+html body #shop .sgb.r{left:auto;right:0}
+html body #shop .sgb.on{display:block}
+html body #shop .sgi{display:flex;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:10px;color:#173D30;font-size:16px;cursor:pointer}
+html body #shop .sgi:active{background:#EEF4F0}
+html body #shop .sgi span{color:#506D60;font-size:14px}
+/* buttons inside the confirm / done popups */
+/* sell / save buttons: same look as the card buttons */
+
+html body #mdl .mb button.btn.apb{position:relative;overflow:hidden;isolation:isolate;min-height:52px;padding:0 22px!important;border:0!important;border-radius:14px!important;
+ background-color:#FFD54F!important;background-image:none!important;background-size:auto!important;color:#0B2B22!important;font-weight:700!important;font-size:18px!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.55),6px 7px 14px rgba(124,91,13,.22),-4px -4px 10px rgba(255,255,255,.92)!important;
+ transition:transform .12s,box-shadow .12s,filter .12s}
+
+html body #mdl .mb button.btn.apb::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .40  0 0 0 0 .26  0 0 0 0 .02  1.5 0 0 0 -.54'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),repeating-linear-gradient(0deg,rgba(90,50,0,.06) 0 1px,transparent 1px 4px),repeating-linear-gradient(90deg,rgba(90,50,0,.06) 0 1px,transparent 1px 4px);background-size:200px 200px,auto,auto}
+
+html body #mdl .mb button.btn.apb:active{transform:translateY(1px) scale(.985);filter:brightness(1.04);
+ box-shadow:inset 3px 3px 9px rgba(110,70,0,.32),inset -2px -2px 6px rgba(255,255,255,.35),2px 3px 6px rgba(124,91,13,.18),-2px -2px 6px rgba(255,255,255,.85)!important}
+
+html[data-theme="dark"] body #shop button.btn.apb{background-color:#0F5A45!important;background-image:linear-gradient(180deg,#2F8A6C 0%,#177358 35%,#0F5A45 62%,#0A4636 100%)!important;color:#FFFFFF!important;
+ text-shadow:0 -1px 0 rgba(0,0,0,.50),0 1px 0 rgba(255,255,255,.22)!important;
+ box-shadow:inset 2px 2px 3px rgba(255,255,255,.50),inset -2px -3px 4px rgba(0,0,0,.38),inset 0 0 0 1px rgba(255,255,255,.14),5px 6px 12px rgba(0,0,0,.22),-4px -4px 10px rgba(255,255,255,.55)!important}
+
+html[data-theme="dark"] body #shop button.btn.apb::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .01  0 0 0 0 .10  0 0 0 0 .07  1.5 0 0 0 -.54'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),repeating-linear-gradient(0deg,rgba(0,30,20,.07) 0 1px,transparent 1px 4px),repeating-linear-gradient(90deg,rgba(0,30,20,.07) 0 1px,transparent 1px 4px)!important;background-size:200px 200px,auto,auto!important}
+
+html[data-theme="dark"] body #shop button.btn.apb:active{box-shadow:inset -2px -2px 3px rgba(255,255,255,.35),inset 2px 3px 5px rgba(0,0,0,.42),inset 0 0 0 1px rgba(0,0,0,.10)!important}
+
+html body #mdl .mb button.btn.apb::before{display:none!important;background:none!important;background-image:none!important}
+
+html body #mdl .mb button.btn.apb{background-image:none!important;background-color:#FFD54F!important;color:#0B2B22!important}
+
+html[data-theme="dark"] body #shop button.btn.apb{background-image:none!important;background-color:#0F5A45!important}
+
+html body #mdl .mb button.btn.apb{box-shadow:0 1px 2px rgba(124,91,13,.10),0 4px 8px rgba(124,91,13,.12),0 12px 24px rgba(124,91,13,.14)!important;text-shadow:none!important;filter:none!important;transform:none!important;transition:box-shadow .2s ease!important}
+
+html body #mdl .mb button.btn.apb:active{box-shadow:0 1px 2px rgba(124,91,13,.12),0 3px 6px rgba(124,91,13,.14)!important;filter:none!important;transform:none!important}
+
+html[data-theme="dark"] body #shop button.btn.apb{box-shadow:0 1px 2px rgba(11,43,34,.14),0 4px 8px rgba(11,43,34,.16),0 12px 24px rgba(11,43,34,.20)!important;text-shadow:none!important}
+
+html[data-theme="dark"] body #shop button.btn.apb:active{box-shadow:0 1px 2px rgba(11,43,34,.16),0 3px 6px rgba(11,43,34,.18)!important}
+html body #mdl .mb button.btn.apb{width:100%}
 </style>
 <script>
 /* Sign-in page + keyboard: keep the layout at full size (keyboard overlays the page), and lift the card only if the keyboard would cover it */
