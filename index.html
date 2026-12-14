@@ -1318,7 +1318,7 @@ html body main .nav .big:active,html body main .nav .big.on{
 :root[data-theme="dark"] .tbx .tr{background:#4A1C18;border-color:#6B2E28;color:#FFA89F}
 /* sales report: comparison with previous period */
 .cmh{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:6px;font-size:13px;color:var(--muted)}
-.cmg{display:grid;grid-template-columns:1fr;gap:10px;margin-top:10px}
+.cmg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
 .cmr{border:1px solid var(--line);border-radius:15px;padding:12px;background:var(--panel)}
 .cmt{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .cmt>span{font-size:15px;font-weight:600}
@@ -1332,6 +1332,29 @@ html body main .nav .big:active,html body main .nav .big.on{
 :root[data-theme="dark"] .cmr .cg{background:#14402F;color:#8FD0A8}
 :root[data-theme="dark"] .cmr .cr{background:#4A1C18;color:#FFA89F}
 :root[data-theme="dark"] .cmr .cn{background:#1E3A30;color:#A8BDB3}
+/* comparison tiles: same coloured boxes as the KPI cards above */
+.cmg .cmr{min-height:86px;padding:13px 12px;border-radius:15px;border:1px solid transparent;box-shadow:0 4px 14px rgba(15,90,69,.06);display:flex;flex-direction:column;gap:8px}
+.cmg .cmt{flex-direction:column;align-items:flex-start;gap:6px}
+.cmg .cmt>span{font-size:13px;font-weight:500;line-height:1.3;color:var(--muted)}
+.cmg .cmt>i{font-size:13px;padding:2px 9px;background:rgba(255,255,255,.75)}
+.cmg .cmv{grid-template-columns:1fr;gap:6px;margin-top:0}
+.cmg .cmv>div:nth-child(2){order:-1}
+.cmg .cmv>div:nth-child(2) b{font-size:clamp(17px,4.8vw,21px);color:var(--ink)}
+.cmg .cmv>div:nth-child(1) b{font-size:14px;font-weight:600;color:var(--muted)}
+.cmg .cmr:nth-child(1),.cmg .cmr:nth-child(4){background:#D9F0E3;border-color:#BFE0CE}
+.cmg .cmr:nth-child(1) .cmv>div:nth-child(2) b,.cmg .cmr:nth-child(4) .cmv>div:nth-child(2) b{color:#0F5A45}
+.cmg .cmr:nth-child(2){background:#FFF4D1;border-color:#F6D98B}
+.cmg .cmr:nth-child(2) .cmv>div:nth-child(2) b{color:#0B2B22}
+.cmg .cmr:nth-child(3){background:#FDE7E2;border-color:#F6C9C0}
+.cmg .cmr:nth-child(3) .cmv>div:nth-child(2) b{color:#C6452F}
+:root[data-theme="dark"] .cmg .cmr{box-shadow:none}
+:root[data-theme="dark"] .cmg .cmt>i{background:rgba(0,0,0,.3)}
+:root[data-theme="dark"] .cmg .cmr:nth-child(1),:root[data-theme="dark"] .cmg .cmr:nth-child(4){background:#0F3A2E;border-color:#1E5A48}
+:root[data-theme="dark"] .cmg .cmr:nth-child(1) .cmv>div:nth-child(2) b,:root[data-theme="dark"] .cmg .cmr:nth-child(4) .cmv>div:nth-child(2) b{color:#8FD0A8}
+:root[data-theme="dark"] .cmg .cmr:nth-child(2){background:#251D0A;border-color:#4D3C14}
+:root[data-theme="dark"] .cmg .cmr:nth-child(2) .cmv>div:nth-child(2) b{color:#FFD54F}
+:root[data-theme="dark"] .cmg .cmr:nth-child(3){background:#221008;border-color:#55290F}
+:root[data-theme="dark"] .cmg .cmr:nth-child(3) .cmv>div:nth-child(2) b{color:#F0614A}
 </style>
 <style id="home-nav-card-removed">
 /* Remove only the outer panel behind the Shop / Factory buttons.
@@ -2469,20 +2492,30 @@ function sreCard(b,i){const its=itemsOf(b),dl=dueLeft(b);
  +`<div style="margin-top:4px">${its.length} ${L('product(s)','প্রোডাক্ট')} · ${sum(its,x=>+x.q||0)} ${L('pcs','পিস')}</div>`
  +`<div>${L('Total','মোট')} <b>${money(b.total)}</b> · ${L('Due','বাকি')} <b>${money(dl)}</b></div></div>`}
 /* ---------- Sales tab > Sales History (same layout as Stock History): day groups, tap for full details ---------- */
-let shs={d:'',q:''},shK=null;
+let shs={d:'',q:'',k:''},shK=null;
 /* ---------- Sales History search bar (same design as the Shop Management bar; sales only) ---------- */
 const hsSt=k=>k==='shs'?shs:k==='stkH'?stkH:shistFilter;
 const hsNorm=t=>String(t||'').trim().toLowerCase().replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d));
 const hsDay=d=>d?new Date(d+'T12:00').toLocaleDateString(state.lang==='bn'?'bn-BD':'en-GB',{day:'numeric',month:'long',year:'numeric'}):'';
 function hsBar(k){const f=hsSt(k),ph=k==='stkH'?L('Model, colour, size or supplier','মডেল, কালার, সাইজ বা সাপ্লায়ার'):L('Name, phone, memo no, product','নাম, ফোন, মেমো নম্বর, প্রোডাক্ট');
-  return `<div class="odsb hsb"><div class="uk"${window.__ukW?` style="flex:0 0 ${window.__ukW}px"`:''}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="${k}_q" type="text" autocomplete="off" aria-label="${L('Search','খুঁজুন')}" placeholder="${ph}" value="${esc(f.q)}" oninput="hsSet('${k}','q',this.value)"><button type="button" class="hsx" id="${k}_x" aria-label="${L('Clear','মুছুন')}" onclick="hsClr('${k}')" style="${f.q||f.d?'':'display:none'}"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><button type="button" class="hsd" aria-label="${L('Filter by date','তারিখ অনুযায়ী')}" onclick="ukCal(hsSt('${k}').d,d=>hsSet('${k}','d',d))"><svg viewBox="0 0 24 24"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg></button></div></div><div class="hstag" id="${k}_t">${hsDay(f.d)}</div>`}
+  return `<div class="odsb hsb"><div class="uk"${window.__ukW?` style="flex:0 0 ${window.__ukW}px"`:''}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="${k}_q" type="text" autocomplete="off" aria-label="${L('Search','খুঁজুন')}" placeholder="${ph}" value="${esc(f.q)}" oninput="hsSet('${k}','q',this.value)"><button type="button" class="hsx" id="${k}_x" aria-label="${L('Clear','মুছুন')}" onclick="hsClr('${k}')" style="${f.q||f.d||f.k?'':'display:none'}"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><button type="button" class="hsd" aria-label="${L('Filter by date','তারিখ অনুযায়ী')}" onclick="ukCal(hsSt('${k}').d,d=>hsSet('${k}','d',d))"><svg viewBox="0 0 24 24"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg></button></div></div><div class="hstag" id="${k}_t">${hsDay(f.d)}</div>`}
 function hsSet(k,p,v){const f=hsSt(k);f[p]=v;(k==='shs'?shsSet:k==='stkH'?stkHSet:shistSet)(p,v);
-  $(k+'_x').style.display=f.q||f.d?'':'none';$(k+'_t').textContent=hsDay(f.d);}
-function hsClr(k){const i=$(k+'_q');i.value='';hsSet(k,'q','');hsSet(k,'d','')}
-function shsSet(k,v){shs[k]=v;const e=$('shsRes');if(e)e.innerHTML=shsRows()}
-function shsClear(){shs={d:'',q:''};shopRender()}
-function shsRows(){const q=hsNorm(shs.q),d=shs.d||'';
- const rows=(db.sales||[]).filter(b=>(!d||dkey(b.ts)===d)&&(!q||sfMatch(b,q))).sort((a,b)=>b.ts-a.ts);
+  $(k+'_x').style.display=f.q||f.d||f.k?'':'none';$(k+'_t').textContent=hsDay(f.d);}
+function hsClr(k){const i=$(k+'_q');i.value='';hsSet(k,'q','');hsSet(k,'d','');if(k==='shs'){shs.k='';shsQSync();const e=$('shsRes');if(e)e.innerHTML=shsRows()}}
+function shsSet(k,v){shs[k]=v;if(k==='d'){shs.k='';shsQSync()}const e=$('shsRes');if(e)e.innerHTML=shsRows()}
+/* quick date keywords under the Sales History search bar */
+function shsRange(){const k=shs.k;if(!k)return null;const n=new Date();let a,b;
+ if(k==='today')a=b=dkey(n.getTime());
+ else if(k==='yest'){const y=new Date(n.getFullYear(),n.getMonth(),n.getDate()-1);a=b=dkey(y.getTime())}
+ else{const x=orpSpan(k,dkey(n.getTime()));a=x.f;b=x.t}
+ return{f:a,t:b}}
+function shsQSync(){const w=$('shsQ');if(w)w.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.k===shs.k));
+ const x=$('shs_x');if(x)x.style.display=shs.q||shs.d||shs.k?'':'none'}
+function shsQk(c){shs.k=shs.k===c?'':c;shs.d='';const t=$('shs_t');if(t)t.textContent='';shsQSync();const e=$('shsRes');if(e)e.innerHTML=shsRows()}
+function shsQBar(){return `<div class="odf" id="shsQ" style="margin:0 0 14px">`+[['today','Today','আজ'],['yest','Yesterday','গতকাল'],['week','This week','এই সপ্তাহ'],['month','This month','এই মাস']].map(x=>`<button type="button" class="pill${shs.k===x[0]?' on':''}" data-k="${x[0]}" style="margin:0;min-height:44px;padding:0 16px" onclick="shsQk('${x[0]}')">${L(x[1],x[2])}</button>`).join('')+`</div>`}
+function shsClear(){shs={d:'',q:'',k:''};shopRender()}
+function shsRows(){const q=hsNorm(shs.q),d=shs.d||'',rg=shsRange();
+ const rows=(db.sales||[]).filter(b=>(!d||dkey(b.ts)===d)&&(!rg||(dkey(b.ts)>=rg.f&&dkey(b.ts)<=rg.t))&&(!q||sfMatch(b,q))).sort((a,b)=>b.ts-a.ts);
  if(!rows.length)return `<div class="card" style="text-align:center;color:var(--muted)">${L('No sales found. Saved sales will appear here automatically.','কোনো বিক্রি পাওয়া যায়নি। বিক্রি সেভ করলেই এখানে স্বয়ংক্রিয়ভাবে দেখা যাবে।')}</div>`;
  const days=[];rows.forEach(b=>{const k=dkey(b.ts);let g=days[days.length-1];if(!g||g.k!==k){g={k,ts:b.ts,r:[]};days.push(g)}g.r.push(b)});
  return days.map(g=>`<div class="card"><div class="row" style="border:0;padding:0 0 6px"><b>${new Date(g.ts).toLocaleDateString('en-GB')}</b><b>${L('Sales','বিক্রি')}: ${g.r.length} · ${money(sum(g.r,b=>+b.total||0))}</b></div>`
@@ -2522,7 +2555,7 @@ let SLP={from:'',to:'',cust:'',profit:1};
 function slpCard(){if(!SLP.to){SLP.to=dkey(Date.now());SLP.from=SLP.to.slice(0,8)+'01'}
  const cs=[...new Set((db.sales||[]).map(b=>(b.cn||'').trim()).filter(Boolean))].sort();
  const d=(id,k)=>`<input id="${id}" type="date" value="${SLP[k]}" onchange="SLP.${k}=this.value">`;
- return `<div class="card"><b>${L('Sales PDF report','সেলস PDF রিপোর্ট')}</b><div class="fm">`
+ return `<div class="card apc"><b>${L('Sales PDF report','সেলস PDF রিপোর্ট')}</b><div class="fm">`
   +F(L('From date','শুরুর তারিখ'),d('slp_f','from'))+F(L('To date','শেষ তারিখ'),d('slp_t','to'))
   +`<button class="btn" style="margin:0" onclick="slpMonth(0)">${L('This month','এই মাস')}</button><button class="btn" style="margin:0" onclick="slpMonth(1)">${L('Last month','গত মাস')}</button>`
   +F(L('Customer','কাস্টমার'),apkBtn('slp_c',L('Select customer','কাস্টমার বাছুন'),[['',L('All','সবাই')]].concat(cs.map(n=>[n,n])),SLP.cust,v=>{SLP.cust=v}))
@@ -2568,7 +2601,7 @@ async function slpMake(){
  }catch(e){say(L('Could not create the PDF','PDF তৈরি করা যায়নি'))}}
 function vSalesHistCards(){
   if(shK!==null)return shsDetail();
-  return slpCard()+hsBar('shs')+`<div id="shsRes">${shsRows()}</div>`}
+  return hsBar('shs')+shsQBar()+`<div id="shsRes">${shsRows()}</div>`}
 function sreOpen(id){const b=db.sales.find(x=>x.id===id);if(!b)return;
  const its=itemsOf(b),dt=new Date(b.ts),dl=dueLeft(b),col=colOf(b.id),paid=+b.paid||0,pays=(b.pays&&b.pays.length?b.pays:(paid>0?[{m:b.pay,a:paid}]:[])).filter(x=>+x.a>0),
   rets=(db.sret||[]).filter(r=>r.sid===b.id),
@@ -2610,10 +2643,13 @@ function vSalesRep(){const d=sreData(),P=[['day','Day','দিন'],['week','Wee
  return `<div class="card apc"><div class="odf">`+P.map(x=>`<button class="pill${srePeriod()===x[0]?' on':''}" onclick="sreSet('${x[0]}')">${L(x[1],x[2])}</button>`).join('')+`</div>`
  +`<div class="fm orpr"><input class="orpd" type="date" value="${sre.f||orpToday()}" onchange="sreF(this.value)" aria-label="${L('From','শুরু')}"><b>${L('to','টু')}</b><input class="orpd" type="date" value="${sre.t||sre.f||orpToday()}" onchange="sreT(this.value)" aria-label="${L('To','শেষ')}"></div></div>`
  +`<div class="card apc"><div class="kp">${K(money(d.tot),L('Total sales','মোট বিক্রি'))}${K(money(d.paid),L('Receive money','টাকা পেয়েছি'))}${K(money(d.due),L('Due','বাকি'))}${K(money(d.pf),L('Profit (estimated)','লাভ (সম্ভাব্য)'))}</div>`
- +`<div style="font-size:15px;color:var(--muted);margin-top:4px">${d.A.length}${L(' sales','টা বিক্রি')}${d.R.length?' · '+d.R.length+L(' returns','টা ফেরত')+' '+money(d.rt)+' ('+L('taken out of profit','লাভ থেকে বাদ')+')':''}</div></div>`
+ +`<div style="font-size:15px;color:var(--muted);margin-top:4px">${d.A.length}${L(' sales','টা বিক্রি')}${d.R.length?' · '+d.R.length+L(' returns','টা ফেরত')+' '+money(d.rt)+' ('+L('taken out of profit','লাভ থেকে বাদ')+')':''}</div>`
+ +(()=>{const c=d.pm.cash||0,e=d.pm.sebaka||0,mx=Math.max(c,e),cl=v=>mx>0?(v===mx?'pmg':'pmo'):'pmn',oth=Object.keys(d.pm).filter(k=>k!=='cash'&&k!=='sebaka'&&d.pm[k]>0);return `<div class="pmx">`+[['cash',c],['sebaka',e]].map(x=>`<div class="${cl(x[1])}"><span>${esc(payName(x[0]))}</span><b>${money(x[1])}</b></div>`).join('')+`</div>`+oth.map(k=>`<div style="display:flex;justify-content:space-between;margin-top:8px"><span>${esc(payName(k))}</span><b>${money(d.pm[k])}</b></div>`).join('')})()
+ +`</div>`
+
+ +(()=>{const m={};d.A.forEach(b=>itemsOf(b).forEach(it=>{const key=it.pid!=null?'p'+it.pid:'n'+(it.cat||'')+'|'+(it.pn||'');const o=m[key]||(m[key]={n:it.pn||'—',c:it.cat||'',q:0,t:0});o.q+=(+it.q||0);o.t=r2(o.t+(+it.total||0))}));const T=Object.values(m).filter(x=>x.q>0).sort((x,y)=>y.q-x.q||y.t-x.t);if(!T.length)return'';const row=(x,i)=>`<div class="tpr"><em>${i+1}</em><div class="tpn"><b>${esc(x.n)}</b>${x.c?`<span>${esc(x.c)}</span>`:''}</div><div class="tpv"><b>${x.q} ${L('pcs','পিস')}</b><span>${money(x.t)}</span></div></div>`,top=T.slice(0,4),rest=T.slice(4),CL=['tg','ty','to','tr'],box=(x,i)=>`<div class="${CL[i]}"><em>${i+1}</em><b class="tbn">${esc(x.n)}</b>${x.c?`<span class="tbc">${esc(x.c)}</span>`:''}<b class="tbq">${x.q} ${L('pcs','পিস')}</b><span class="tbm">${money(x.t)}</span></div>`;return `<div class="card apc"><b>${L('Top selling products','সবচেয়ে বেশি বিক্রি')} (${L('Top 4','টপ ৪')})</b><div class="tbx">`+top.map((x,i)=>box(x,i)).join('')+`</div>`+(rest.length?`<div class="tpa">${L('All other products sold','বিক্রি হওয়া বাকি সব প্রোডাক্ট')} (${rest.length})</div><div class="tpl rest">`+rest.map((x,i)=>row(x,i+4)).join('')+`</div>`:'')+`</div>`})()
  +sreCmp(d)
- +(()=>{const c=d.pm.cash||0,e=d.pm.sebaka||0,mx=Math.max(c,e),cl=v=>mx>0?(v===mx?'pmg':'pmo'):'pmn',oth=Object.keys(d.pm).filter(k=>k!=='cash'&&k!=='sebaka'&&d.pm[k]>0);return `<div class="card apc"><b>${L('Payment method','পেমেন্টের মাধ্যম')}</b><div class="pmx">`+[['cash',c],['sebaka',e]].map(x=>`<div class="${cl(x[1])}"><span>${esc(payName(x[0]))}</span><b>${money(x[1])}</b></div>`).join('')+`</div>`+oth.map(k=>`<div style="display:flex;justify-content:space-between;margin-top:8px"><span>${esc(payName(k))}</span><b>${money(d.pm[k])}</b></div>`).join('')+`</div>`})()
- +(()=>{const m={};d.A.forEach(b=>itemsOf(b).forEach(it=>{const key=it.pid!=null?'p'+it.pid:'n'+(it.cat||'')+'|'+(it.pn||'');const o=m[key]||(m[key]={n:it.pn||'—',c:it.cat||'',q:0,t:0});o.q+=(+it.q||0);o.t=r2(o.t+(+it.total||0))}));const T=Object.values(m).filter(x=>x.q>0).sort((x,y)=>y.q-x.q||y.t-x.t);if(!T.length)return'';const row=(x,i)=>`<div class="tpr"><em>${i+1}</em><div class="tpn"><b>${esc(x.n)}</b>${x.c?`<span>${esc(x.c)}</span>`:''}</div><div class="tpv"><b>${x.q} ${L('pcs','পিস')}</b><span>${money(x.t)}</span></div></div>`,top=T.slice(0,4),rest=T.slice(4),CL=['tg','ty','to','tr'],box=(x,i)=>`<div class="${CL[i]}"><em>${i+1}</em><b class="tbn">${esc(x.n)}</b>${x.c?`<span class="tbc">${esc(x.c)}</span>`:''}<b class="tbq">${x.q} ${L('pcs','পিস')}</b><span class="tbm">${money(x.t)}</span></div>`;return `<div class="card apc"><b>${L('Top selling products','সবচেয়ে বেশি বিক্রি')} (${L('Top 4','টপ ৪')})</b><div class="tbx">`+top.map((x,i)=>box(x,i)).join('')+`</div>`+(rest.length?`<div class="tpa">${L('All other products sold','বিক্রি হওয়া বাকি সব প্রোডাক্ট')} (${rest.length})</div><div class="tpl rest">`+rest.map((x,i)=>row(x,i+4)).join('')+`</div>`:'')+`</div>`})()}
+ +slpCard()}
 function vSalesNew(){
  const ts=db.sales.filter(x=>isT(x.ts)).sort((p,q)=>p.ts-q.ts),has=db.products.some(p=>tot(p)>0);
  return holdCard()+(sEditId!==null?`<div class="card" style="border:2px solid var(--warn)"><b>✎ ${L('Editing','এডিট করছেন')}: ${esc(saleNo(sOld()||{ts:Date.now(),id:0}))}</b></div>`:'')
