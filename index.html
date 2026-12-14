@@ -2482,10 +2482,29 @@ const srePeriod=()=>{const f=sre.f||orpToday(),t=sre.t||f;return['day','week','m
 function sreSet(p){const x=orpSpan(p,sre.f||orpToday());sre.f=x.f;sre.t=x.t;shopRender()}
 function sreF(v){if(!v)return;sre.f=v;if(!sre.t||sre.t<v)sre.t=v;shopRender()}
 function sreT(v){if(!v)return;sre.t=v;if(!sre.f||sre.f>v)sre.f=v;shopRender()}
-function sreData(ov){let f=(ov?ov.f:sre.f)||orpToday(),t=(ov?ov.t:sre.t)||f;if(t<f){const x=f;f=t;t=x}
- const inR=ts=>{const k=dkey(ts);return k>=f&&k<=t},A=db.sales.filter(b=>inR(b.ts)),R=(db.sret||[]).filter(r=>inR(r.ts));
- const pm={};A.forEach(b=>(b.pays||[{m:b.pay,a:b.paid}]).forEach(x=>{if(+x.a>0)pm[x.m]=r2((pm[x.m]||0)+(+x.a))}));
- return{A,R,pm,tot:sum(A,b=>+b.total||0),paid:sum(A,b=>+b.paid||0),due:sum(A,b=>dueLeft(b)),rt:sum(R,r=>+r.total||0),pf:sum(A,b=>+b.profit||0)-sum(R,r=>(+r.total||0)-(+r.cost||0))}}
+const sreCollected=b=>(+b.paid||0)+sum((db.dues||[]),c=>sum(c.allocs||[],a=>a.sid===b.id?(+a.a||0):0));
+function sreData(ov){
+ let f=(ov?ov.f:sre.f)||orpToday(),t=(ov?ov.t:sre.t)||f;
+ if(t<f){const x=f;f=t;t=x}
+ const nm=x=>(x||'').trim().toLowerCase(),cust=ov&&ov.cust?nm(ov.cust):'';
+ const inR=ts=>{const k=dkey(ts);return k>=f&&k<=t};
+ // Both the on-screen report and PDF use the sale date as the reporting date.
+ const A=(db.sales||[]).filter(b=>inR(b.ts)&&(!cust||nm(b.cn)===cust));
+ const ids=new Set(A.map(b=>b.id));
+ // Returns follow the sale they belong to, even if the return was entered later.
+ const R=(db.sret||[]).filter(r=>ids.has(r.sid));
+ const pm={};
+ A.forEach(b=>{
+  const ps=Array.isArray(b.pays)&&b.pays.length?b.pays:[{m:b.pay,a:b.paid}];
+  ps.forEach(x=>{if(+x.a>0){const k=x.m||'cash';pm[k]=r2((pm[k]||0)+(+x.a))}});
+ });
+ // Add later due collections to the payment method of the sale(s) they settle.
+ (db.dues||[]).forEach(c=>(c.allocs||[]).forEach(a=>{
+  if(ids.has(a.sid)&&+a.a>0){const k=c.pay||'cash';pm[k]=r2((pm[k]||0)+(+a.a))}
+ }));
+ const collected=sum(A,sreCollected);
+ return{A,R,pm,tot:sum(A,b=>+b.total||0),paid:r2(collected),due:sum(A,b=>dueLeft(b)),rt:sum(R,r=>+r.total||0),pf:sum(A,b=>+b.profit||0)-sum(R,r=>(+r.total||0)-(+r.cost||0))}
+}
 function sreCard(b,i){const its=itemsOf(b),dl=dueLeft(b);
  return `<div class="card apc sreC" role="button" tabindex="0" onclick="sreOpen(${b.id})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();sreOpen(${b.id})}"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>${i+1}. ${esc(b.cn||saleNo(b))}</b><span style="color:var(--muted)">${rpDay(b.ts)}</span></div>`
  +`<div style="color:var(--muted)">${esc(saleNo(b))}${b.cp?' · '+esc(b.cp):''}${b.memo?' · #'+esc(b.memo):''}</div>`
@@ -2564,13 +2583,9 @@ function slpCard(){if(!SLP.to){SLP.to=dkey(Date.now());SLP.from=SLP.to.slice(0,8
 function slpMonth(back){const n=new Date(),a=new Date(n.getFullYear(),n.getMonth()-back,1),b=back?new Date(n.getFullYear(),n.getMonth(),0):n;SLP.from=dkey(a);SLP.to=dkey(b);$('slp_f').value=SLP.from;$('slp_t').value=SLP.to}
 function slpBoxes(){
  const G='#0F5A45',K='#14231D',M='#566860',PF=SLP.profit,m=v=>plainCur(money(v)),dt=k=>new Date(k+'T12:00').toLocaleDateString('en-GB'),tm=t=>new Date(t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',hour12:true}),pcs=n=>n+' '+L('pcs','পিস');
- const nm=x=>(x||'').trim().toLowerCase();
- const A=(db.sales||[]).filter(b=>{const k=dkey(b.ts);return k>=SLP.from&&k<=SLP.to&&(!SLP.cust||nm(b.cn)===nm(SLP.cust))}).sort((a,b)=>a.ts-b.ts);
+ const d=sreData({f:SLP.from,t:SLP.to,cust:SLP.cust}),A=d.A,R=d.R;
  if(!A.length)return null;
- const ids=new Set(A.map(b=>b.id)),R=(db.sret||[]).filter(r=>ids.has(r.sid));
- const tot=sum(A,b=>+b.total||0),paid=sum(A,b=>(+b.paid||0)+colOf(b.id)),due=sum(A,b=>dueLeft(b)),rt=sum(R,r=>+r.total||0),
-  pf=sum(A,b=>+b.profit||0)-sum(R,r=>(+r.total||0)-(+r.cost||0)),pq=sum(A,b=>sum(itemsOf(b),x=>+x.q||0));
- const pm={};A.forEach(b=>(b.pays||[{m:b.pay,a:b.paid}]).forEach(x=>{if(+x.a>0)pm[x.m]=r2((pm[x.m]||0)+(+x.a))}));
+ const tot=d.tot,paid=d.paid,due=d.due,rt=d.rt,pf=d.pf,pq=sum(A,b=>sum(itemsOf(b),x=>+x.q||0)),pm=d.pm;
  const out=[],head=t=>out.push({head:1,lines:[[t,17,700,G]]}),box=l=>out.push({lines:l});
  head(L('Summary','সারাংশ'));
  const sm=[[L('Total sales','মোট বিক্রি'),14,400,K,String(A.length)],[L('Total pieces','মোট পিস'),14,400,K,pcs(pq)],[L('Total amount','মোট টাকা'),14,700,K,m(tot)],[L('Received','পেয়েছি'),14,400,K,m(paid)],[L('Due','বাকি'),14,700,due>0?'#A3231A':K,m(due)]];
@@ -2587,7 +2602,7 @@ function slpBoxes(){
  days.forEach(g=>{out.push({keep:1,fill:1,lines:[[dt(g.k),15,700,G,g.a.length+' · '+m(sum(g.a,b=>+b.total||0))]]});
   g.a.forEach(b=>{const dl=dueLeft(b),li=[[saleNo(b)+(b.memo?' · #'+b.memo:''),15,700,G,m(b.total)],[tm(b.ts)+((b.cn||b.cp)?' · '+(b.cn||'')+(b.cp?' · '+b.cp:''):''),12,400,M]];
    itemsOf(b).forEach(i=>li.push([(i.pn||'—')+((i.c||i.s)?' ('+(i.c||'')+(i.c&&i.s?' / ':'')+(i.s||'')+')':'')+' × '+(+i.q||0),13,400,K,m(i.total)]));
-   li.push([L('Received','পেয়েছি'),13,400,K,m((+b.paid||0)+colOf(b.id))]);
+   li.push([L('Received','পেয়েছি'),13,400,K,m(sreCollected(b))]);
    if(dl>0)li.push([L('Due','বাকি'),13,700,'#A3231A',m(dl)]);
    if(PF)li.push([L('Profit (estimated)','লাভ (সম্ভাব্য)'),12,400,M,m(+b.profit||0)]);
    box(li)})});
