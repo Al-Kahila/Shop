@@ -511,6 +511,17 @@ input,select,textarea{background:var(--page);color:var(--ink);border-color:var(-
 .card{border-radius:18px}
 :root:not([data-theme="dark"]) .shop input,:root:not([data-theme="dark"]) .shop select,:root:not([data-theme="dark"]) .mb input{background:#FFFFFF;border:1px solid #DDE7E1;border-radius:12px}
 :root:not([data-theme="dark"]) .row{border-bottom-style:solid;border-color:#ECF1EE}
+/* due card: bill popup */
+.mb.bdq{width:min(100%,430px);max-height:calc(100vh - 48px);max-height:calc(100dvh - 48px);padding:0;display:flex;flex-direction:column;overflow:hidden;text-align:left}
+.bdq-h{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding:14px 16px 6px}
+.bdq-h b{font-size:19px;line-height:1.3;min-width:0}
+.bdq-x{flex:none;border:0;background:transparent;color:var(--muted);font-size:26px;line-height:1;padding:0 4px;cursor:pointer}
+.bdq-b{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 16px 10px}
+.bdq-b .row{font-size:16px;padding:6px 0}
+.bdq-b .sec{margin:12px 0 2px;font-weight:700}
+.bdq-b .it{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding:8px 0;border-top:1px dashed var(--line)}
+.bdq-b .it small{display:block;font-size:14.5px;color:var(--muted);margin-top:2px}
+.bdq-f{padding:10px 16px 14px;border-top:1px solid var(--line)}
 
 /* ===== plain single-colour background: no patterns, frames, stars, palm or glows ===== */
 .khatam,.palmbg,.corner{display:none!important}
@@ -1355,7 +1366,7 @@ html body main .nav .big:active,html body main .nav .big.on{
 :root[data-theme="dark"] .cmg .cmr:nth-child(2) .cmv>div:nth-child(2) b{color:#FFD54F}
 :root[data-theme="dark"] .cmg .cmr:nth-child(3){background:#221008;border-color:#55290F}
 :root[data-theme="dark"] .cmg .cmr:nth-child(3) .cmv>div:nth-child(2) b{color:#F0614A}
-</style>
+details.supAdd>summary::-webkit-details-marker{display:none}</style>
 <style id="home-nav-card-removed">
 /* Remove only the outer panel behind the Shop / Factory buttons.
    Keep the two buttons and their own emerald texture, gradients, shadows and effects. */
@@ -1991,8 +2002,8 @@ const orderPaidBreakdown=o=>{const parts=[];const ae=o.advEntry||{amount:o.adv,p
 const orderDue=o=>Math.max(0,r2((+o.total||0)-orderPaid(o)));
 const addP=(l,x)=>x.forEach(p=>{const f=l.find(y=>y.m===p.m);if(f)f.a+=p.a;else l.push({...p})});
 const tot=p=>sum(p.v,v=>v.q);
-const SEC=()=>[['sales','Sales','বিক্রয়'],['orders','Orders & Delivery','অর্ডারস অ্যান্ড ডেলিভারি'],['exp','Expense','খরচ'],['stock','Stock','স্টক'],['due','Due','বাকি'],['day','Cash Flow','ক্যাশ ফ্লো'],['sup','Supplier','সাপ্লায়ার'],['pret','Purchase Return','পন্য ফেরত'],['sret','Sales Return','বিক্রিয় ফেরত'],['dash','Shop Dashboard','Shop Dashboard'],['spay','Supplier Account','সাপ্লায়ার হিসাব'],['set','Settings','সেটিংস']];
-let expSub=null,expEditId=null,expFrom='list',exLastD='',ef={p:'today',f:'',t:'',c:'',q:''},esm=0,setSub=null,ordSub=null,dueOpen=null,odOpen=null,odPaid=false,odBp='cash',cur=null,bill=null,shopOn=false,stkCat=null,stkAdd=false,stkCats=false,stkHist=false,stkHK=null,dayKey=null,daySub=null,drawEdit=false;const stkOpen=new Set();
+const SEC=()=>[['sales','Sales','বিক্রয়'],['orders','Orders & Delivery','অর্ডারস অ্যান্ড ডেলিভারি'],['exp','Expense','খরচ'],['stock','Stock','স্টক'],['due','Due','বাকি'],['day','Cash Flow','ক্যাশ ফ্লো'],['sup','Supplier','সাপ্লায়ার'],['pret','Purchase Return','পন্য ফেরত'],['sret','Sales Return','বিক্রিয় ফেরত'],['dash','Shop Dashboard','Shop Dashboard'],['set','Settings','সেটিংস']];
+let supSub=null,supOpen=null,expSub=null,expEditId=null,expFrom='list',exLastD='',ef={p:'today',f:'',t:'',c:'',q:''},esm=0,setSub=null,ordSub=null,dueOpen=null,odOpen=null,odPaid=false,odBp='cash',cur=null,bill=null,shopOn=false,stkCat=null,stkAdd=false,stkCats=false,stkHist=false,stkHK=null,dayKey=null,daySub=null,drawEdit=false;const stkOpen=new Set();
 const ICO={susers:'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1M17 11a3 3 0 1 0 0-6M22 21v-1a5 5 0 0 0-3.5-4.8',shist:'M4 4h16v16H4zM8 8h8M8 12h8M8 16h5',spay:'M3 7h18v12H3zM3 11h18M7 15h4',chart:'M4 20V10M10 20V4M16 20v-7M22 20H2',pret:'M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3',sret:'M15 14l5-5-5-5M20 9H10a6 6 0 0 0 0 12h3',srep:'M5 3h14v18H5zM9 8h6M9 12h6M9 16h3',due:'M12 3v18M16 7.5H10a2.5 2.5 0 0 0 0 5h4a2.5 2.5 0 0 1 0 5H8',sales:'M6 7h12l-1 13H7L6 7zM9 7a3 3 0 0 1 6 0',orders:'M9 4h6v3H9zM7 5H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-1M9 12h6M9 16h4',stock:'M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8',sup:'M2 6h11v10H2zM13 10h4l3 3v3h-7zM4 18.5a2 2 0 1 0 4 0 2 2 0 1 0-4 0M15 18.5a2 2 0 1 0 4 0 2 2 0 1 0-4 0',dash:'M4 20V11M10 20V5M16 20v-7M2 20h20',exp:'M3 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 7l2-3h12M16 13.5h2',rep:'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6',exp2:'M12 4v10M8 10l4 4 4-4M4 18h16',day:'M12 7v5l3 2M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0',set:'M4 7h10M18 7h2M4 17h2M10 17h10M14 5v4M8 15v4',scloud:'M7 18a4.5 4.5 0 0 1-.3-9A5.5 5.5 0 0 1 17 8a4.5 4.5 0 0 1 .5 10z',sbk:'M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zM4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6',slang:'M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0M3 12h18M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.5-3.5 9c-2.5-2.5-3.5-5.5-3.5-9s1-6.5 3.5-9z',sshop:'M4 9l1.5-5h13L20 9M4 9v11h16V9M4 9a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0A2.7 2.7 0 0 0 20 9M10 20v-5h4v5',sreset:'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5'};
 ICO.snew='M6 7h12l-1 13H7L6 7zM9 7a3 3 0 0 1 6 0M12 11v5M9.5 13.5h5';let salSub=null;ICO.cats='M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z';ICO.onew='M9 4h6v3H9zM7 5H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-1M12 11v6M9 14h6';ICO.odel=ICO.sup;ICO.orep=ICO.srep;Object.assign(ICO,{day:'M4 8h13M13 4l4 4-4 4M20 16H7M11 12l-4 4 4 4',xadd:'M12 5v14M5 12h14',xlist:'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01',xsum:'M4 20V10M10 20V4M16 20v-7M22 20H2',xcat:'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z'});
 function buildStitch(){const sh=document.querySelector('#shop>.sh');if(!sh)return;const w=sh.clientWidth,h=sh.clientHeight;if(!w||!h)return;let sv=document.getElementById('shStitch');if(!sv){sv=document.createElementNS('http://www.w3.org/2000/svg','svg');sv.id='shStitch';sv.setAttribute('aria-hidden','true');sv.setAttribute('class','stitch');sh.appendChild(sv)}if(sv.dataset.k===w+'x'+h)return;sv.dataset.k=w+'x'+h;sv.setAttribute('viewBox','0 0 '+w+' '+h);sv.setAttribute('width',w);sv.setAttribute('height',h);const x0=12,x1=w-12,yb=h-11,r=32,t=yb-72;const d='M'+x0+' '+t+'V'+(yb-r)+'A'+r+' '+r+' 0 0 0 '+(x0+r)+' '+yb+'H'+(x1-r)+'A'+r+' '+r+' 0 0 0 '+x1+' '+(yb-r)+'V'+t;sv.innerHTML='<path class="sw" d="'+d+'"/><path class="th" d="'+d+'"/><path class="hi" d="'+d+'"/>'}
@@ -2034,7 +2045,7 @@ const drAll=()=>{try{return JSON.parse(localStorage.getItem(DR_K)||'{}')||{}}cat
 const drPut=o=>{try{Object.keys(o).length?localStorage.setItem(DR_K,JSON.stringify(o)):localStorage.removeItem(DR_K)}catch(e){}};
 const drOK=h=>h.slice(0,5)==='shop-'&&h.split('~')[0]!=='shop-set';
 const drKeep=h=>h==='shop-orders~new'||h==='shop-sales~new';/* these pages already keep their form in memory */
-const drObjs=h=>h==='shop-orders~new'?{od}:h==='shop-sales~new'?{sd}:h==='shop-stock~+add'?{dr,sz}:{};
+const drObjs=h=>h==='shop-orders~new'?{od}:h==='shop-sales~new'?{sd}:(h==='shop-stock~+add'||h.slice(0,14)==='shop-sup~list~')?{dr,sz}:{};
 const drDom=()=>[...$('shB').querySelectorAll('input[id],select[id],textarea[id]')].filter(e=>e.type!=='file'&&e.type!=='password'&&e.id!=='st_q'&&!/^ef_/.test(e.id)).map(e=>[e.id,e.value,e.checked]);
 const drSnap=h=>JSON.stringify({d:drDom(),o:drObjs(h)});
 function drSave(){const h=location.hash.slice(1);if(!shopOn||!drBaseH||drBaseH!==h||pEditId!==null||!$('shB'))return;
@@ -2057,8 +2068,8 @@ function drEnter(back){const h=location.hash.slice(1);drPend=null;
 const _drSR=shopRender;shopRender=function(){_drSR.apply(this,arguments);if(drPend&&drPend.h===location.hash.slice(1))drFill(drPend.d)};
 addEventListener('pagehide',drSave);document.addEventListener('visibilitychange',()=>{if(document.hidden)drSave()});
 let bkK=null,bkF='',bkT='';
-function route0(){const h=location.hash.slice(1);if(h.split('~')[0]!=='shop-set')window._setHome=0;let back=null;drLeave(h);if(setRet&&h.split('~')[0]!=='shop-set'){if(h===setRet.h)back=setRet;setRet=null;try{sessionStorage.removeItem('setRet')}catch(e){}}shopOn=h.slice(0,4)==='shop';cur=null;setSub=null;expSub=null;expEditId=null;ordSub=null;stkCat=null;stkAdd=false;stkCats=false;stkHist=false;stkHK=null;salSub=null;daySub=null;bkK=null;drawEdit=false;shK=null;pEditId=null;pe=null;dueOpen=null;usrOpen=null;odOpen=null;odPaid=false;odBp='cash';
- if(shopOn&&h.length>5){const q=h.slice(5).split('~'),id=q[0];if(SEC().some(x=>x[0]===id)){cur=id;if(id==='sales'&&q.length>1&&['new','rep','hist'].includes(q[1])){salSub=q[1];if(q[1]==='hist'&&q[2])shK=q[2]}if(id==='day'&&q.length>1&&['drawer','book'].includes(q[1])){daySub=q[1];if(q[1]==='book'&&/^\d{4}-\d{2}-\d{2}$/.test(q[2]||''))bkK=q[2]}if(id==='orders'&&q.length>1){if(q[1]==='new'||q[1]==='pend'||q[1]==='rep')ordSub=q[1];else odOpen=q[1]}if(id==='set'&&q.length>1&&SETS().some(z=>z[0]===q[1])){setSub=q[1];if(setSub==='users'&&q[2]){try{usrOpen=decodeURIComponent(q.slice(2).join('~'))}catch(e){}}}if(id==='exp'&&q.length>1){if(q[1]==='edit'&&q[2]){expSub='edit';expEditId=+q[2]}else if(['add','list','sum','cats'].includes(q[1]))expSub=q[1]}if(id==='due'&&q.length>1){try{dueOpen=decodeURIComponent(q.slice(1).join('~'))}catch(e){}}if(id==='stock'&&q.length>1){if(q[1]==='+add')stkAdd=true;else if(q[1]==='+cats')stkCats=true;else if(q[1]==='+hist'){stkHist=true;if(q[2])stkHK=q[2]}else{try{stkCat=decodeURIComponent(q.slice(1).join('~'))}catch(e){}}}}}
+function route0(){const h=location.hash.slice(1);if(window._supStkSet&&h.slice(0,14)!=='shop-sup~list~'){SRC=null;SUP='';window._supStkSet=false}if(h.split('~')[0]!=='shop-set')window._setHome=0;let back=null;drLeave(h);if(setRet&&h.split('~')[0]!=='shop-set'){if(h===setRet.h)back=setRet;setRet=null;try{sessionStorage.removeItem('setRet')}catch(e){}}shopOn=h.slice(0,4)==='shop';cur=null;setSub=null;supSub=null;supOpen=null;expSub=null;expEditId=null;ordSub=null;stkCat=null;stkAdd=false;stkCats=false;stkHist=false;stkHK=null;salSub=null;daySub=null;bkK=null;drawEdit=false;shK=null;pEditId=null;pe=null;dueOpen=null;usrOpen=null;odOpen=null;odPaid=false;odBp='cash';
+ if(shopOn&&h.length>5){const q=h.slice(5).split('~'),id=q[0];if(SEC().some(x=>x[0]===id)){cur=id;if(id==='sales'&&q.length>1&&['new','rep','hist'].includes(q[1])){salSub=q[1];if(q[1]==='hist'&&q[2])shK=q[2]}if(id==='day'&&q.length>1&&['drawer','book'].includes(q[1])){daySub=q[1];if(q[1]==='book'&&/^\d{4}-\d{2}-\d{2}$/.test(q[2]||''))bkK=q[2]}if(id==='orders'&&q.length>1){if(q[1]==='new'||q[1]==='pend'||q[1]==='rep')ordSub=q[1];else odOpen=q[1]}if(id==='set'&&q.length>1&&SETS().some(z=>z[0]===q[1])){setSub=q[1];if(setSub==='users'&&q[2]){try{usrOpen=decodeURIComponent(q.slice(2).join('~'))}catch(e){}}}if(id==='exp'&&q.length>1){if(q[1]==='edit'&&q[2]){expSub='edit';expEditId=+q[2]}else if(['add','list','sum','cats'].includes(q[1]))expSub=q[1]}if(id==='sup'&&q[1]==='list'){supSub='list';if(q[2]){try{supOpen=decodeURIComponent(q.slice(2).join('~'))}catch(e){}}}if(id==='due'&&q.length>1){try{dueOpen=decodeURIComponent(q.slice(1).join('~'))}catch(e){}}if(id==='stock'&&q.length>1){if(q[1]==='+add')stkAdd=true;else if(q[1]==='+cats')stkCats=true;else if(q[1]==='+hist'){stkHist=true;if(q[2])stkHK=q[2]}else{try{stkCat=decodeURIComponent(q.slice(1).join('~'))}catch(e){}}}}}
  if(!setRet&&odEditId!==null&&!(cur==='orders'&&ordSub==='new'))odEditEnd();
  if(!setRet&&sEditId!==null&&!(cur==='sales'&&salSub==='new'))sEditEnd();
  if(back){({pEditId,pe,dayKey,odPaid,odBp}=back)}else if(!setRet&&cur!=='day')dayKey=null;$('shop').classList.toggle('on',shopOn);document.body.classList.toggle('inshop',shopOn);applyTheme();shopRender();if(shopOn)$('shB').scrollTop=0;if(back)setBack(back);drEnter(back);{const sp=$('shop');if(shopOn&&(!window._spOn||cur!==window._spCur)){sp.classList.remove('sh-play');void sp.offsetWidth;sp.classList.add('sh-play')}window._spOn=shopOn;window._spCur=cur}buildStitch();}
@@ -2084,7 +2095,7 @@ function shBackTarget(){
  else if(cur==='day'&&daySub==='book'&&bkK)h='shop-day~book';else if(cur==='day'&&daySub)h='shop-day';
  else if(cur==='exp'&&expSub==='edit')h='shop-exp~'+(expFrom||'list');
  else if(cur==='exp'&&expSub)h='shop-exp';
- else if(cur==='due'&&dueOpen!==null)h='shop-due';
+ else if(cur==='sup'&&supSub)h=supOpen?'shop-sup~list':'shop-sup';else if(cur==='due'&&dueOpen!==null)h='shop-due';
  else h=cur==='spay'?'shop-sup':'shop';
  return h}
 /* One back logic for both the in-app back button and the phone back button */
@@ -2135,11 +2146,11 @@ function shopRender(){
   if(cur==='day'&&daySub==='drawer')$('shT').textContent=L('Cash Drawer','ক্যাশ ড্রয়ার');if(cur==='day'&&daySub==='book')$('shT').textContent=bkK?L('Day details','দিনের বিবরণ'):L('Cash History','ক্যাশ হিস্ট্রি');
   if(cur==='orders'&&ordSub)$('shT').textContent=ordSub==='new'?L('New Order','নতুন অর্ডার'):ordSub==='rep'?L('Order Report','অর্ডার রিপোর্ট'):L('Delivery Pending','ডেলিভারি বাকি');
   if(cur==='orders'&&odOpen){const o=(db.orders||[]).find(x=>String(x.id)===odOpen);if(o)$('shT').textContent=L('Order','অর্ডার')+' · '+(o.n||o.ph)}
- if(cur==='due'&&dueOpen!==null){const cu=dueCust().find(x=>x.k===dueOpen);if(cu)$('shT').textContent=cu.n||cu.ph}
- const V2={due:vDue,day:vDay,sales:vSales,orders:vOrders,stock:()=>pEditId!==null?vPEdit():(stkCat!==null?catView():(stkAdd?vStockAdd():(stkCats?vCats():(stkHist?vStockHist():vStock())))),dash:vDash,exp:vExp,spay:vSpay,sup:()=>'<div class="tiles">'+SEC().filter(x=>x[0]==='spay').map(x=>`<button class="tile" onclick="go('spay')"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICO.spay}"/></svg><em class="kbw"><b class="kbi" style="${kbm('spay')}"></b></em></i><span>${x[state.lang==='bn'?2:1]}</span></button>`).join('')+'</div>',set:vSet,pret:vPret,sret:vSret};
+ if(cur==='sup'&&supSub)$('shT').textContent=(supOpen?supOpen:L('Supplier List','সাপ্লায়ার লিস্ট'));if(cur==='due'&&dueOpen!==null){const cu=dueCust().find(x=>x.k===dueOpen);if(cu)$('shT').textContent=cu.n||cu.ph}
+ const V2={due:vDue,day:vDay,sales:vSales,orders:vOrders,stock:()=>pEditId!==null?vPEdit():(stkCat!==null?catView():(stkAdd?vStockAdd():(stkCats?vCats():(stkHist?vStockHist():vStock())))),dash:vDash,exp:vExp,sup:vSup,set:vSet,pret:vPret,sret:vSret};
  b.innerHTML=i<0?'<div class="tiles">'+s.filter(x=>x[0]!=='set'&&x[0]!=='spay').map((x,k)=>`<button class="tile" onclick="go('${x[0]}')"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICO[x[0]]}"/></svg><em class="kbw"><b class="kbi" style="${kbm(x[0])}"></b></em></i><span>${x[state.lang==='bn'?2:1]}</span></button>`).join('')+'</div>'
   :V2[cur]?V2[cur]():`<div class="card">${L('This part will be built in the next step.','এই অংশটি পরের ধাপে তৈরি হবে।')}</div>`;
- if(cur==='day'&&daySub==='drawer')fillDay();if(cur==='sales'&&salSub==='new')fillV();if(cur==='stock'&&stkCat===null&&(stkAdd||pEditId!==null))rdAll();if(cur==='set'&&setSub==='shop'){$('t_n').value=db.shop.name;$('t_p').value=db.shop.phone;$('t_v').value=db.shop.vat}
+ if(cur==='day'&&daySub==='drawer')fillDay();if(cur==='sales'&&salSub==='new')fillV();if(cur==='stock'&&stkCat===null&&(stkAdd||pEditId!==null))rdAll();if(cur==='sup'&&supSub==='list'&&supOpen)supStkInit();if(cur==='set'&&setSub==='shop'){$('t_n').value=db.shop.name;$('t_p').value=db.shop.phone;$('t_v').value=db.shop.vat}
 }
 const sd={sc:'',ss:'',items:[],c:'',p:'',v:'',mq:{},q:'1',pr:'',lt:'',pc:'',src:'p',idc:'',bd:'',tot:'',cn:'',cp:'',paid:'',pay:'cash',memo:''};
 const itemsOf=b=>b.items||[{pn:b.pn,s:b.s,c:b.c,q:b.q,price:b.price,disc:b.disc||0,total:b.total}];
@@ -2413,6 +2424,7 @@ function cashAll(){let c=0;
  (db.dues||[]).forEach(d=>{if(d.pay==='cash')c+=d.amt});
   (db.sret||[]).forEach(r=>{c-=+r.cashOut||0});
  db.exp.forEach(x=>{if(x.pay==='cash')c-=x.amt});
+ (db.spay||[]).forEach(x=>{if(['cash','sebaka','split'].includes(x.pay))c-=cashOf(x.pay,x.amt,x.split)});
  (db.dmove||[]).forEach(m=>{c+=m.type==='in'?(+m.amt||0):-(+m.amt||0)});
  return c}
 
@@ -2502,6 +2514,39 @@ function dueBar(){const d=DQ(),
   +`</div></div>`}
 function dueSet(p,v){const d=DQ();d[p]=p==='a'?(+v||0):v;const e=$('dueRes');if(e)e.innerHTML=dueRows();const x=$('du_x');if(x)x.style.display=d.q?'':'none'}
 function dueClr(){const i=$('du_q');if(i){i.value='';i.focus()}dueSet('q','')}
+/* tap an unpaid bill in the customer's due card -> popup with the full bill + Share / Download */
+function dueBillPop(id){const b=(db.sales||[]).find(x=>x.id===id);if(!b)return;
+ const its=itemsOf(b),dt=new Date(b.ts),dl=dueLeft(b),col=colOf(b.id),wv=waOf(b.id),paid=+b.paid||0,
+  pays=(b.pays&&b.pays.length?b.pays:(paid>0?[{m:b.pay,a:paid}]:[])).filter(x=>+x.a>0),
+  rets=(db.sret||[]).filter(r=>r.sid===b.id),pf=(+b.profit||0)-sum(rets,r=>(+r.total||0)-(+r.cost||0)),
+  cols=(db.dues||[]).map(c=>({c,a:sum(c.allocs||[],x=>x.sid===b.id?(+x.a||0):0)})).filter(x=>x.a>0).sort((x,y)=>x.c.ts-y.c.ts),
+  R=(a,v,x)=>`<div class="row"><span style="color:var(--muted)">${a}</span><b${x?` style="${x}"`:''}>${v}</b></div>`;
+ const body=R(L('Date','তারিখ'),dt.toLocaleDateString('en-GB'))
+  +R(L('Time','সময়'),dt.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',hour12:true}))
+  +((b.cn||b.cp)?R(L('Customer','কাস্টমার'),esc(b.cn||'—')+(b.cp?' · '+esc(b.cp):'')):'')
+  +(b.by?R(L('Sold by','বিক্রয়কারী'),esc(b.by)):'')
+  +(b.order?R(L('Type','ধরন'),L('Order delivery','অর্ডার ডেলিভারি')):'')
+  +`<div class="sec">${L('Products','প্রোডাক্ট')} (${its.length})</div>`
+  +its.map((i,n)=>`<div class="it"><div style="min-width:0;flex:1"><b>${n+1}. ${esc(i.pn||'—')}</b>${(i.c||i.s)?`<small>${esc(i.c||'')}${i.c&&i.s?' / ':''}${esc(i.s||'')}</small>`:''}<small>${+i.q||0} × ${money(i.price||0)}${+i.disc>0?' · '+L('Discount','ছাড়')+' '+money(i.disc):''}</small></div><b style="white-space:nowrap">${money(i.total!=null?i.total:(+i.q||0)*(+i.price||0))}</b></div>`).join('')
+  +`<div class="sec" style="border-top:1px dashed var(--line);padding-top:10px">${L('Summary','হিসাব')}</div>`
+  +R(L('Subtotal','সাবটোটাল'),money(b.sub!=null?b.sub:sum(its,x=>+x.total||0)))
+  +((+b.bdisc>0)?R(L('Bill discount','বিল ছাড়'),'− '+money(b.bdisc)):'')
+  +((+b.adj)?R(L('Adjustment','অ্যাডজাস্টমেন্ট'),money(b.adj)):'')
+  +R(L('Total','মোট'),money(b.total),'font-size:18px')
+  +R(L('Paid at sale','বিক্রির সময় পেয়েছি'),money(paid))
+  +pays.map(x=>R('&nbsp;&nbsp;'+esc(payName(x.m)),money(x.a))).join('')
+  +(col>0?R(L('Collected later','পরে আদায়'),money(col)):'')
+  +(wv>0?R(L('Waived','ছাড়/মাফ'),money(wv)):'')
+  +(rets.length?R(L('Returns','ফেরত')+' ('+rets.length+')','− '+money(sum(rets,r=>+r.total||0)),'color:var(--err)'):'')
+  +R(L('Due','বাকি'),money(dl),dl>0?'color:var(--err)':'')
+  +'<div style="border-top:3px solid currentColor;margin:4px 0"></div>'
+  +R(L('Profit (estimated)','লাভ (সম্ভাব্য)'),money(pf),pf<0?'color:var(--err)':'')
+  +(cols.length?`<div class="sec" style="border-top:1px dashed var(--line);padding-top:10px">${L('Collections on this bill','এই বিলের আদায়')}</div>`+cols.map(x=>R(new Date(x.c.ts).toLocaleDateString('en-GB')+' · '+esc(payName(x.c.pay)),money(x.a))).join(''):'');
+ $('mdl').innerHTML=`<div class="mb bdq"><div class="bdq-h"><b>${esc(saleNo(b))}${b.memo?' · #'+esc(b.memo):''}</b><button class="bdq-x" onclick="closeM()" aria-label="${L('Close','বন্ধ')}">×</button></div>`
+  +`<div class="bdq-b">${body}</div>`
+  +`<div class="bdq-f"><div class="fm" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:8px"><button class="btn" style="margin:0;padding:11px 4px;font-size:15px" onclick="billAsk(${b.id},false)">↗ ${L('Share','শেয়ার')}</button><button class="btn" style="margin:0;padding:11px 4px;font-size:15px" onclick="billAsk(${b.id},true)">⬇ ${L('Download','ডাউনলোড')}</button></div></div></div>`;
+ $('mdl').onclick=e=>{const m=$('mdl');if(e.target===m&&m.querySelector('.bdq'))closeM()};/* tap outside the bill popup closes it (other popups unchanged) */
+ $('mdl').classList.add('on')}
 function vDue(){
  const C=dueCust(),H=(db.dues||[]).slice().sort((a,b)=>b.ts-a.ts);
  if(dueOpen!==null){const cu=C.find(x=>x.k===dueOpen);if(cu){
@@ -2518,10 +2563,10 @@ function vDue(){
   +F(L('Paid by','কীভাবে দিল'),`<select id="oc_m">${O(PAY().filter(x=>['cash','sebaka','split'].includes(x[0])),'cash')}</select>`)
   +`</div><button class="btn ghost" onclick="$('oc_a').value=${sum(cu.orders,o=>orderDue(o))}">${L('Full orders due','অর্ডারের সম্পূর্ণ বাকি')} (${money(sum(cu.orders,o=>orderDue(o)))})</button><button class="btn" onclick="dueCollectOrd()">✔ ${L('Save order payment','অর্ডারের আদায় সেভ করুন')}</button><p style="font-size:15px;color:var(--muted)">${L('Goes to the oldest order first. Saved the same way as Add Payment inside the order.','পুরনো অর্ডার থেকে আগে কাটবে। অর্ডারের ভেতরের "নতুন পেমেন্ট যোগ"-এর মতোই সেভ হয়।')}</p></div>`:'')
   +`<h3 class="sh3">${L('Unpaid bills','বাকি থাকা বিল')} (${cu.bills.length})</h3><div class="card">`
-  +cu.bills.slice().sort((a,b)=>a.ts-b.ts).map(b=>`<div class="row"><span>${esc(sLbl(b))}${b.memo?' · #'+esc(b.memo):''}<div style="font-size:15px;color:var(--muted)">${L('Total','মোট')} ${money(b.total)} · ${L('Paid','দিয়েছে')} ${money(b.paid+colOf(b.id))}</div></span><span style="display:flex;align-items:center"><b class="low">${money(dueLeft(b))}</b>${b.opening?`<button class="dots" onclick="event.stopPropagation();oMenu(${b.oid})" aria-label="Menu">⋮</button>`:''}</span></div>`).join('')+`</div>`
+  +cu.bills.slice().sort((a,b)=>a.ts-b.ts).map(b=>`<div class="row"${b.opening?'':` style="cursor:pointer" role="button" tabindex="0" onclick="dueBillPop(${b.id})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();dueBillPop(${b.id})}"`}><span>${esc(sLbl(b))}${b.memo?' · #'+esc(b.memo):''}<div style="font-size:15px;color:var(--muted)">${L('Total','মোট')} ${money(b.total)} · ${L('Paid','দিয়েছে')} ${money(b.paid+colOf(b.id))}</div></span><span style="display:flex;align-items:center"><b class="low">${money(dueLeft(b))}</b>${b.opening?'':'<span style="color:var(--muted);margin-left:6px">›</span>'}${b.opening?`<button class="dots" onclick="event.stopPropagation();oMenu(${b.oid})" aria-label="Menu">⋮</button>`:''}</span></div>`).join('')+`</div>`
   +(cu.orders.length?`<h3 class="sh3">${L('Unpaid custom orders','বাকি থাকা কাস্টম অর্ডার')} (${cu.orders.length})</h3><div class="card">`+cu.orders.slice().sort((a,b)=>a.ts-b.ts).map(o=>`<div class="row" style="cursor:pointer" onclick="location.hash='shop-orders~${o.id}'"><span><b>${esc(o.n||o.ph)}</b><small style="display:block;color:var(--muted)">${esc(o.status==='ready'?'Ready':'Pending')} · ${L('Total','মোট')} ${money(o.total)}</small></span><b class="low">${money(orderDue(o))}　›</b></div>`).join('')+'</div>':'')
   +(hist.length?`<h3 class="sh3">${L('Collections','আদায়ের তালিকা')}</h3><div class="card">`+hist.map(c=>cRow(c)).join('')+'</div>':'')
-  +(wh.length?`<h3 class="sh3">${L('Waived / discounts','ছাড়/মাফের তালিকা')}</h3><div class="card">`+wh.map(wRow).join('')+'</div>':'')}}
+  +(wh.length?`<h3 class="sh3">${L('Waived / discounts','ছাড়/মাফের তালিকা')}</h3><div class="card">`+wh.map(wRow).join('')+'</div>':'')+profBtns('cust')}}
  return `<div class="card apc"><div class="kp"><div><b class="low">${money(sum(C,c=>c.left))}</b><span>${L('Total due to receive','মোট পাব (বাকি)')}</span></div><div><b>${C.length}</b><span>${L('Customers','কাস্টমার')}</span></div></div></div>`
   +dueBar()
   +`<div class="dueAdd" style="text-align:center"><button class="btn apb" style="width:auto!important;display:inline-block!important;min-height:42px!important;padding:0 22px!important;font-size:16px!important;margin:10px 0!important" onclick="oldAdd()">➕ ${L('Add old due','পুরনো বাকি যোগ করুন')}</button></div>`
@@ -3781,6 +3826,7 @@ function dayEvents(k){
  (db.sret||[]).filter(r=>dkey(r.ts)===k).sort((a,b)=>a.ts-b.ts).forEach((r,i)=>E.push({ts:r.ts,t:'Sales Return-'+String(i+1).padStart(2,'0')+' · '+(r.cn||r.cp||''),d:r.sn+' · '+r.sdt+' · '+r.items.map(x=>x.pn+' ×'+x.q).join(', ')+(r.credit>0?' · '+L('Cut from due','বাকি থেকে কাটা')+' '+money(r.credit):''),out:+r.cashOut||0}));
  db.exp.forEach(x=>{if(dkey(x.ts)!==k)return;const T=EXPT();
   E.push({ts:x.ts,t:(T.find(t=>t[0]===x.type)||[])[1]||x.type,d:x.note||'',out:x.pay==='cash'?x.amt:0,nc:x.pay!=='cash'?{m:x.pay,a:x.amt}:null,exp:x})});
+ (db.spay||[]).forEach(x=>{if(dkey(x.ts)!==k||!['cash','sebaka','split'].includes(x.pay))return;const parts=MP(x.pay,x.amt,x.split),cash=sum(parts.filter(p=>p.m==='cash'),p=>p.a),seb=sum(parts.filter(p=>p.m==='sebaka'),p=>p.a);E.push({ts:x.ts,t:L('Supplier payment','সাপ্লায়ার পেমেন্ট')+' · '+(x.sup||''),d:x.note||'',out:cash,nc:seb>0?{m:'sebaka',a:seb}:null,spay:x})});
  db.products.forEach(p=>(p.lots||[]).forEach(l=>{if(dkey(l.ts)!==k)return;
   E.push({ts:l.ts,t:l.ret?L('Purchase return','পন্য ফেরত'):L('Stock added','স্টক যোগ'),d:p.name+' · '+Math.abs(l.q)+' '+L('pcs','পিছ')+' · '+(l.src==='f'?L('Factory','কারখানা'):(l.sup||L('Supplier','সাপ্লায়ার')))})}));
  return E.sort((a,b)=>a.ts-b.ts);
@@ -3789,9 +3835,10 @@ function accountFlowForDay(k,key){
  const income=sum(recOf(k).filter(x=>x.m===key),x=>+x.a||0);
  const refunds=sum(refOf(k).filter(x=>x.m===key),x=>+x.a||0);
  const expenses=sum((db.exp||[]).filter(x=>dkey(x.ts)===k&&x.pay===key),x=>+x.amt||0);
+ const supplierPayments=sum((db.spay||[]).filter(x=>dkey(x.ts)===k&&['cash','sebaka','split'].includes(x.pay)),x=>sum(MP(x.pay,x.amt,x.split).filter(p=>p.m===key),p=>+p.a||0));
  const salesRefund=key==='cash'?sum((db.sret||[]).filter(x=>dkey(x.ts)===k),x=>+x.cashOut||0):0;
  const mv=key==='cash'?(db.dmove||[]).filter(x=>dkey(x.ts)===k):[],mvIn=sum(mv.filter(x=>x.type==='in'),x=>+x.amt||0),mvOut=sum(mv.filter(x=>x.type==='out'),x=>+x.amt||0);
- return {income,refunds,expenses:expenses+salesRefund,refundOut:refunds+salesRefund,mvIn,mvOut};
+ return {income,refunds,expenses:expenses+supplierPayments+salesRefund,refundOut:refunds+salesRefund,mvIn,mvOut};
 }
 function accountBalanceAt(key,endDate){
  db.accountOpening=db.accountOpening||{};db.accountOpeningHistory=db.accountOpeningHistory||[];
@@ -3815,6 +3862,7 @@ function accountHistoryCard(key,label,date){
  recOf(date).filter(x=>x.m===key).forEach((x,i)=>rows.push({kind:'in',label:L('Payment received','পেমেন্ট জমা'),amount:+x.a||0,sort:i}));
  refOf(date).filter(x=>x.m===key).forEach((x,i)=>rows.push({kind:'out',label:L('Order cancellation refund','অর্ডার বাতিলের রিফান্ড'),amount:+x.a||0,sort:1000+i}));
  (db.exp||[]).filter(x=>dkey(x.ts)===date&&x.pay===key).forEach((x,i)=>rows.push({kind:'out',label:exName(x.type)+(x.note?' · '+x.note:''),amount:+x.amt||0,sort:2000+(x.ts||i)}));
+ (db.spay||[]).filter(x=>dkey(x.ts)===date&&['cash','sebaka','split'].includes(x.pay)).forEach((x,i)=>{const a=sum(MP(x.pay,x.amt,x.split).filter(p=>p.m===key),p=>+p.a||0);if(a>0)rows.push({kind:'out',label:L('Supplier payment','সাপ্লায়ার পেমেন্ট')+' · '+(x.sup||'')+(x.note?' · '+x.note:''),amount:a,sort:2500+(x.ts||i)})});
  if(key==='cash')(db.sret||[]).filter(x=>dkey(x.ts)===date&&(+x.cashOut||0)>0).forEach((x,i)=>rows.push({kind:'out',label:L('Sales return refund','বিক্রির পণ্য ফেরতের টাকা')+' · '+(x.cn||x.cp||''),amount:+x.cashOut||0,sort:3000+(x.ts||i)}));
  return `<div class="card"><b>${label} · ${L('Transaction history','লেনদেনের ইতিহাস')}</b>`+(rows.length?rows.map(x=>`<div class="ev"><div class="ev-l">${esc(x.label)}</div><div class="ev-r"><b class="${x.kind==='in'?'pos':'low'}">${x.kind==='in'?'+':'−'}${num(x.amount)}</b></div></div>`).join(''):`<div class="muted" style="padding:10px 0">${L('No transactions on this date','এই তারিখে কোনো লেনদেন নেই')}</div>`)+`</div>`;
 }
@@ -3886,6 +3934,7 @@ function dayDetail(k){
  ords.filter(o=>o.status==='cancelled'&&o.refund&&o.cts&&dkey(o.cts)===k).forEach(o=>{const v=sp(MP(o.refund.pay,o.refund.amt,o.refund.sc));if(v.c>0||v.s>0)D.ref.push({ts:o.cts,t:L('Order cancelled','অর্ডার বাতিল')+' · '+(o.n||o.ph||''),d:'',cash:v.c,seb:v.s})});
  (db.sret||[]).filter(r=>dkey(r.ts)===k&&(+r.cashOut||0)>0).forEach(r=>D.ref.push({ts:r.ts,t:L('Sales return','বিক্রির পণ্য ফেরত')+' · '+(r.cn||r.cp||''),d:(r.items||[]).map(x=>x.pn+' ×'+x.q).join(', '),cash:+r.cashOut||0,seb:0}));
  (db.exp||[]).filter(x=>dkey(x.ts)===k&&(x.pay==='cash'||x.pay==='sebaka')).forEach(x=>D.exp.push({ts:x.ts,t:exName(x.type),d:x.note||'',cash:x.pay==='cash'?(+x.amt||0):0,seb:x.pay==='sebaka'?(+x.amt||0):0}));
+ (db.spay||[]).filter(x=>dkey(x.ts)===k&&['cash','sebaka','split'].includes(x.pay)).forEach(x=>{const ps=MP(x.pay,x.amt,x.split);D.exp.push({ts:x.ts,t:L('Supplier payment','সাপ্লায়ার পেমেন্ট')+' · '+(x.sup||''),d:x.note||'',cash:sum(ps.filter(p=>p.m==='cash'),p=>p.a),seb:sum(ps.filter(p=>p.m==='sebaka'),p=>p.a)})});
  (db.dmove||[]).filter(x=>dkey(x.ts)===k).forEach(x=>D.mv.push({ts:x.ts,type:x.type,t:dmWhy(x.type,x.why),d:x.note||'',cash:+x.amt||0,seb:0}));
  ['rec','ref','exp','mv'].forEach(n=>D[n].sort((a,b)=>a.ts-b.ts));
  return D;
@@ -4105,7 +4154,7 @@ function dmDoDel(id){if(dcClosed(dkey(Date.now())))return say(L('Day is closed',
 function fillDayFull(){
  if(!$('dayBody'))return;
  const k=dayKey,st=+drawerStart(k).c||0,E=dayEvents(k),cin=sum(E,e=>e.in||0),cout=sum(E,e=>e.out||0),close=st+cin-cout,net=close-st;
- const cols=(db.dues||[]).filter(c=>dkey(c.ts)===k),RC=recOf(k),RF=refOf(k),sales=db.sales.filter(b=>dkey(b.ts)===k),exps=db.exp.filter(x=>dkey(x.ts)===k);
+ const cols=(db.dues||[]).filter(c=>dkey(c.ts)===k),RC=recOf(k),RF=refOf(k),sales=db.sales.filter(b=>dkey(b.ts)===k),exps=db.exp.filter(x=>dkey(x.ts)===k),spays=(db.spay||[]).filter(x=>dkey(x.ts)===k&&['cash','sebaka','split'].includes(x.pay));
  const B=(l,v,c)=>`<div${c?` class="${c}"`:''}><span>${l}</span><b>${num(v)}</b><small>${curG()}</small></div>`;
  const R=(l,v,c)=>`<div class="row"><span>${l}</span><b${c?` class="${c}"`:''}>${v}</b></div>`;
  let run=st;
@@ -4126,7 +4175,7 @@ function fillDayFull(){
   +R(L('Due collected today','আজ বাকি আদায়'),money(sum(cols,c=>c.amt)))
   +(sum(RF,r=>r.a)>0?R(L('Advance refunded','অগ্রিম ফেরত'),money(sum(RF,r=>r.a)),'low'):'')
   +R(L('Due (baki) given today','আজ বাকি দিয়েছি'),money(sum(sales,b=>b.due)),sum(sales,b=>b.due)>0?'low':'')
-  +R(L('Expenses paid by Sebaka/card/transfer','সেবাকা/কার্ড/ট্রান্সফারে খরচ'),money(sum(exps.filter(x=>x.pay!=='cash'),x=>x.amt)))
+  +R(L('Expenses paid by Sebaka/card/transfer','সেবাকা/কার্ড/ট্রান্সফারে খরচ'),money(sum(exps.filter(x=>x.pay!=='cash'),x=>x.amt)+sum(spays,x=>sum(MP(x.pay,x.amt,x.split).filter(p=>p.m==='sebaka'),p=>p.a))))
   +`</div><h3 class="sh3">${L('Everything today','সারাদিনের সব লেনদেন')}</h3><div class="card"><div class="ev"><div class="ev-l"><b>${L('Starting cash','শুরুর টাকা')}</b></div><div class="ev-r"><b>${num(st)}</b></div></div>`
   +(rows||`<div class="ev"><div class="ev-l" style="color:var(--muted)">${L('Nothing recorded for this day.','এই দিনে কিছু লেখা হয়নি।')}</div></div>`)
   +`<div class="ev" style="border-bottom:0"><div class="ev-l"><b>${L('Closing cash','শেষ ক্যাশ')}</b></div><div class="ev-r"><b>${num(close)}</b></div></div></div>`
@@ -4344,17 +4393,24 @@ function wipe(){if(!isAdmin())return;const adm=db.admin;try{localStorage.removeI
 /* ---------- added: due age + reminder, supplier account, sales chart ---------- */
 const ageD=c=>{const ts=[...(c.bills||[]).map(b=>b.ts),...(c.orders||[]).map(o=>o.ts)].filter(Boolean),t=ts.length?Math.min(...ts):Date.now();return Math.max(0,Math.floor((Date.now()-t)/864e5))+' '+L('days','দিন')};
 /* ---------- Customer statement PDF (due section, step 2) ---------- */
-async function dueStmt(){
- const cu=dueCust().find(x=>x.k===dueOpen);if(!cu)return;
+function dueStmtBoxes(cu){
  const G='#0F5A45',K='#14231D',M='#566860',R='#B3261E',m=v=>plainCur(money(v)),dt=t=>new Date(t).toLocaleDateString('en-GB');
  const hist=(db.dues||[]).filter(c=>c.k===cu.k).sort((x,y)=>x.ts-y.ts),out=[],head=t=>out.push({head:1,keep:1,lines:[[t,17,700,G]]}),box=l=>out.push({lines:l});
  box([[cu.n||cu.ph,16,700,K],[cu.ph||'—',13,400,M],[L('Total due','মোট বাকি'),15,700,R,m(cu.left)],[L('Due for','বাকি')+': '+ageD(cu),12,400,M]].concat(dueProm(cu.k)?[[L('Promised pay date','কবে দেবে বলেছে')+': '+dueDF(dueProm(cu.k).d),12,400,dueOver(dueProm(cu.k))?R:M]]:[]));
  const bills=cu.bills.slice().sort((x,y)=>x.ts-y.ts);
  if(bills.length){head(L('Unpaid bills','বাকি থাকা বিল')+' ('+bills.length+')');
-  bills.forEach(b=>box([[sLbl(b)+(b.memo?' · #'+b.memo:''),14,700,K,m(dueLeft(b))],[L('Total','মোট')+' '+m(b.total)+' · '+L('Paid','দিয়েছে')+' '+m((+b.paid||0)+colOf(b.id)),12,400,M]]));
+  /* product list of every bill: name, colour / size, qty x price, line total */
+  const itL=b=>{const it=(b.opening?[]:itemsOf(b)).filter(i=>i&&(i.pn||+i.q));if(!it.length)return[];
+   return [[L('Products','প্রোডাক্ট')+' ('+it.length+')',11,700,G]].concat(...it.map((i,n)=>{const v=[i.c,i.s].filter(Boolean).join(' / ');
+    return [[(n+1)+'. '+(i.pn||'—')+(v?' ('+v+')':''),12.5,700,K,m(i.total!=null?i.total:(+i.q||0)*(+i.price||0))],
+     [(+i.q||0)+' × '+m(i.price||0)+(+i.disc>0?' · '+L('Discount','ছাড়')+' '+m(i.disc):''),11,400,M]]}))};
+  bills.forEach(b=>box([[sLbl(b)+(b.memo?' · #'+b.memo:''),14,700,K,m(dueLeft(b))],[L('Total','মোট')+' '+m(b.total)+' · '+L('Paid','দিয়েছে')+' '+m((+b.paid||0)+colOf(b.id)),12,400,M]].concat(itL(b))));
   box([[L('Total of bills','বিলের মোট বাকি'),14,700,K,m(sum(bills,b=>dueLeft(b)))]])}
  if(cu.orders.length){head(L('Unpaid custom orders','বাকি থাকা কাস্টম অর্ডার')+' ('+cu.orders.length+')');
-  cu.orders.slice().sort((x,y)=>x.ts-y.ts).forEach(o=>box([[dt(o.ts)+' · '+(o.status==='ready'?L('Ready','রেডি'):L('Pending','পেন্ডিং')),14,700,K,m(orderDue(o))]]));
+  cu.orders.slice().sort((x,y)=>x.ts-y.ts).forEach(o=>{const oi=(o.items||[]).filter(i=>i&&(i.pn||+i.q));
+   box([[dt(o.ts)+' · '+(o.status==='ready'?L('Ready','রেডি'):L('Pending','পেন্ডিং')),14,700,K,m(orderDue(o))]]
+    .concat(o.memo?[[L('Order','অর্ডার')+' #'+o.memo+' · '+L('Total','মোট')+' '+m(o.total),12,400,M]]:[[L('Total','মোট')+' '+m(o.total),12,400,M]])
+    .concat(oi.length?[[L('Products','প্রোডাক্ট')+' ('+oi.length+')',11,700,G]].concat(...oi.map((i,n)=>[[(n+1)+'. '+(i.pn||'—'),12.5,700,K,m(odAmt(i))],[(+i.q||0)+' × '+m(i.pr||0),11,400,M]])):[]))});
   box([[L('Total of orders','অর্ডারের মোট বাকি'),14,700,K,m(sum(cu.orders,o=>orderDue(o)))]])}
  if(hist.length){head(L('Collections','আদায়ের তালিকা')+' ('+hist.length+')');
   hist.forEach(c=>box([[dt(c.ts)+' · '+payName(c.pay),14,700,K,m(c.amt)]].concat(c.note?[[L('Note','নোট')+': '+c.note,12,400,M]]:[])));
@@ -4363,11 +4419,68 @@ async function dueStmt(){
  if(wv.length){head(L('Waived / discounts','ছাড়/মাফ')+' ('+wv.length+')');
   wv.forEach(w=>box([[dt(w.ts)+(w.note?' · '+w.note:''),14,700,K,m(w.amt)]]));
   box([[L('Total waived','মোট ছাড়/মাফ'),14,700,K,m(sum(wv,w=>w.amt))]])}
+ return out}
+async function dueStmt(){
+ const cu=dueCust().find(x=>x.k===dueOpen);if(!cu)return;const out=dueStmtBoxes(cu);
  say(L('Creating PDF…','PDF তৈরি হচ্ছে…'));
  try{const pages=await srpPages(out,{title:L('Customer Statement','কাস্টমার স্টেটমেন্ট'),from:dkey(Date.now()),to:dkey(Date.now()),single:1,sub:cu.n||cu.ph});
   SRPF={blob:srpPdf(pages),name:'statement-'+String(cu.n||cu.ph||'customer').replace(/[^\wঀ-৿-]+/g,'_')+'-'+dkey(Date.now())+'.pdf'};
-  $('mdl').innerHTML=`<div class="mb"><h3>${L('Statement is ready','স্টেটমেন্ট তৈরি')}</h3><p>${pages.length} ${L('pages','পেজ')}</p><button class="btn" onclick="srpShare()">${L('Share','শেয়ার করুন')}</button><button class="btn ghost" onclick="srpSave()">${L('Download','ডাউনলোড')}</button><button class="btn ghost" onclick="closeM()">${L('Close','বন্ধ')}</button></div>`;$('mdl').classList.add('on')
+  $('mdl').innerHTML=`<div class="mb bdq"><div class="bdq-h"><b>${L('Statement preview','স্টেটমেন্ট প্রিভিউ')} · ${pages.length} ${L('pages','পেজ')}</b><button class="bdq-x" onclick="closeM()" aria-label="${L('Close','বন্ধ')}">×</button></div>`
+   +`<div class="bdq-b" style="background:#EEF2F0;padding:10px 12px">${pages.map((p,n)=>`<img alt="${n+1}" src="${p.toDataURL('image/jpeg',.85)}" style="display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:6px;background:#fff;margin:0 0 10px">`).join('')}</div>`
+   +`<div class="bdq-f"><div class="fm" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:8px"><button class="btn" style="margin:0;padding:11px 4px;font-size:15px" onclick="srpShare()">↗ ${L('Share','শেয়ার')}</button><button class="btn" style="margin:0;padding:11px 4px;font-size:15px" onclick="srpSave()">⬇ ${L('Download PDF','PDF ডাউনলোড')}</button></div></div></div>`;$('mdl').classList.add('on')
  }catch(e){say(L('Could not create the PDF','PDF তৈরি করা যায়নি'))}}
+
+/* ---------- Profile bottom buttons: Share (image) + Download (PDF) for customer and supplier ---------- */
+function supStmtBoxes(s){
+ const G='#0F5A45',K='#14231D',M='#566860',R='#B3261E',m=v=>plainCur(money(v)),dt=t=>new Date(t).toLocaleDateString('en-GB'),out=[],head=t=>out.push({head:1,keep:1,lines:[[t,17,700,G]]}),box=(l,o)=>out.push(Object.assign({lines:l},o||{}));
+ const a=supAcc().find(x=>nk(x.n)===nk(s.n))||{b:0,r:0,p:0,left:0};
+ box([[s.n,16,700,K],[s.m||'—',13,400,M]].concat(s.a?[[s.a,12,400,M]]:[]));
+ head(L('Account Summary','হিসাবের সারাংশ'));
+ box([[L('Total bought','মোট কেনা'),14,700,K,m(a.b)],[L('Total paid','মোট পেমেন্ট দিয়েছি'),14,700,K,m(a.p)],[L('Total returned','মোট পন্য ফেরত'),14,700,K,m(a.r)],
+  [a.left>0?L('Due (supplier gets)','বাকি (সাপ্লায়ার পাবে)'):(a.left<0?L('Advance (we get back)','অগ্রিম (আমরা পাবো)'):L('Due','বাকি')),15,700,a.left>0?R:G,m(Math.abs(a.left))]],{fill:1});
+ const buys=[];db.products.forEach(p=>(p.lots||[]).forEach(l=>{if(l.src==='s'&&!l.ret&&nk(l.sup)===nk(s.n)&&(+l.q||0)>0)buys.push({ts:l.ts||0,pn:(p.cat?p.cat+' · ':'')+p.name,q:+l.q||0,r:+l.buy||0})}));
+ buys.sort((x,y)=>y.ts-x.ts);
+ if(buys.length){head(L('Purchases','কেনার তালিকা')+' ('+buys.length+')');buys.forEach(e=>box([[e.pn,13.5,700,K,m(e.q*e.r)],[dt(e.ts)+' · '+e.q+' '+L('pcs','পিছ')+' × '+m(e.r),12,400,M]]))}
+ const pays=(db.spay||[]).filter(x=>nk(x.sup)===nk(s.n)).sort((x,y)=>(y.ts||0)-(x.ts||0));
+ if(pays.length){head(L('Payments','পেমেন্টের তালিকা')+' ('+pays.length+')');pays.forEach(e=>{const parts=['cash','sebaka','split'].includes(e.pay)?MP(e.pay,e.amt,e.split):[];const method=parts.length?parts.map(p=>L(p.m==='cash'?'Cash':'Sebaka',p.m==='cash'?'ক্যাশ':'সেবাকা')+' '+m(p.a)).join(' · '):L('Payment method not recorded','পেমেন্টের মাধ্যম রেকর্ড নেই');box([[dt(e.ts),14,700,K,m(+e.amt||0)],[method,11,400,M]].concat(e.note?[[e.note,12,400,M]]:[]))});box([[L('Total paid','মোট পেমেন্ট দিয়েছি'),14,700,K,m(sum(pays,e=>+e.amt||0))]])}
+ const rets=(db.pret||[]).filter(x=>nk(x.sup)===nk(s.n)).sort((x,y)=>(y.ts||0)-(x.ts||0));
+ if(rets.length){head(L('Purchase Returns','পন্য ফেরতের তালিকা')+' ('+rets.length+')');rets.forEach(e=>box([[e.pn||'—',13.5,700,K,m(+e.amt||0)],[dt(e.ts)+' · '+(+e.q||0)+' '+L('pcs','পিছ')+' × '+m(+e.rate||0),12,400,M]]));box([[L('Total returned','মোট পন্য ফেরত'),14,700,K,m(sum(rets,e=>+e.amt||0))]])}
+ const pr=[];db.products.forEach(p=>{const L0=(p.lots||[]).filter(l=>l.src==='s'&&nk(l.sup)===nk(s.n));if(!L0.length)return;
+  const b=sum(L0.filter(l=>!l.ret),l=>Math.abs(+l.q||0)),r=sum(L0.filter(l=>l.ret),l=>Math.abs(+l.q||0));pr.push([(p.cat?p.cat+' · ':'')+p.name,b,r,tot(p)])});
+ if(pr.length){head(L('Product-wise account','প্রোডাক্ট অনুযায়ী হিসাব')+' ('+pr.length+')');
+  pr.forEach(e=>box([[e[0],13.5,700,K],[L('Taken','নিয়েছি')+' '+e[1]+' · '+L('Returned','ফেরত')+' '+e[2]+' · '+L('Net','নেট')+' '+(e[1]-e[2])+' · '+L('In stock','স্টকে')+' '+e[3],12,400,M]]))}
+ return out}
+function profJob(kind){
+ const safe=n=>String(n||'profile').replace(/[^\wঀ-৿-]+/g,'_'),today=dkey(Date.now());
+ if(kind==='sup'){const s=supAll().find(x=>nk(x.n)===nk(supOpen));if(!s)return null;
+  return {boxes:supStmtBoxes(s),opts:{title:L('Supplier Statement','সাপ্লায়ার স্টেটমেন্ট'),from:today,to:today,single:1,sub:s.n},name:'supplier-'+safe(s.n)+'-'+today}}
+ const cu=dueCust().find(x=>x.k===dueOpen);if(!cu)return null;
+ return {boxes:dueStmtBoxes(cu),opts:{title:L('Customer Statement','কাস্টমার স্টেটমেন্ট'),from:today,to:today,single:1,sub:cu.n||cu.ph},name:'statement-'+safe(cu.n||cu.ph)+'-'+today}}
+function profBtns(kind){
+ return `<div class="${kind==='sup'?'supProfBtns':'profActionBtns'}" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:18px 0 8px"><button class="btn" style="margin:0;width:100%" onclick="profShare('${kind}')">↗ ${L('Share (image)','শেয়ার (ছবি)')}</button><button class="btn" style="margin:0;width:100%" onclick="profSharePdf('${kind}')">↗ ${L('Share PDF','শেয়ার (PDF)')}</button><button class="btn" style="margin:0;width:100%;grid-column:1/-1" onclick="profPdf('${kind}')">⬇ ${L('Download PDF','ডাউনলোড (PDF)')}</button></div>`}
+async function profSharePdf(kind){const j=profJob(kind);if(!j)return;say(L('Creating PDF…','PDF তৈরি হচ্ছে…'));
+ try{const pages=await srpPages(j.boxes,j.opts);SRPF={blob:srpPdf(pages),name:j.name+'.pdf'};
+  let f=null;try{f=new File([SRPF.blob],SRPF.name,{type:'application/pdf'})}catch(e){}
+  if(f&&navigator.share&&navigator.canShare&&navigator.canShare({files:[f]})){
+   try{await navigator.share({files:[f],title:f.name});return}catch(e){if(e&&e.name==='AbortError')return;
+    if(e&&e.name==='NotAllowedError'){$('mdl').innerHTML=`<div class="mb"><h3>${L('PDF is ready','PDF তৈরি')}</h3><button class="btn" onclick="srpShare()">${L('Share','শেয়ার করুন')}</button><button class="btn ghost" onclick="closeM()">${L('Close','বন্ধ')}</button></div>`;$('mdl').classList.add('on');return}}}
+  srpSave();say(L('Sharing not supported here. PDF saved to downloads.','এখানে শেয়ার সাপোর্ট নেই। PDF ডাউনলোডে সেভ হয়েছে।'))
+ }catch(e){say(L('Could not create the PDF','PDF তৈরি করা যায়নি'))}}
+async function profPdf(kind){const j=profJob(kind);if(!j)return;say(L('Creating PDF…','PDF তৈরি হচ্ছে…'));
+ try{const pages=await srpPages(j.boxes,j.opts);SRPF={blob:srpPdf(pages),name:j.name+'.pdf'};srpSave()}
+ catch(e){say(L('Could not create the PDF','PDF তৈরি করা যায়নি'))}}
+async function profShare(kind){const j=profJob(kind);if(!j)return;say(L('Creating image…','ছবি তৈরি হচ্ছে…'));
+ try{const pages=await srpPages(j.boxes,j.opts);
+  const blobs=await Promise.all(pages.map(c=>new Promise(r=>c.toBlob(r,'image/png'))));
+  if(blobs.some(b=>!b))throw 0;
+  const files=blobs.map((b,i)=>new File([b],j.name+(blobs.length>1?'-'+(i+1):'')+'.png',{type:'image/png'}));
+  if(navigator.share&&navigator.canShare&&navigator.canShare({files})){
+   try{await navigator.share({files,title:j.name});return}catch(e){if(e&&e.name==='AbortError')return;
+    if(e&&e.name==='NotAllowedError'){window._profImg={files};$('mdl').innerHTML=`<div class="mb"><h3>${L('Image is ready','ছবি তৈরি')}</h3><button class="btn" onclick="profImgShare()">${L('Share','শেয়ার করুন')}</button><button class="btn ghost" onclick="closeM()">${L('Close','বন্ধ')}</button></div>`;$('mdl').classList.add('on');return}}}
+  files.forEach((f,i)=>setTimeout(()=>{const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)},i*400));
+  say(L('Sharing not supported here. Image saved to downloads.','এখানে শেয়ার সাপোর্ট নেই। ছবি ডাউনলোডে সেভ হয়েছে।'))
+ }catch(e){say(L('Could not create the image','ছবি তৈরি করা যায়নি'))}}
+function profImgShare(){const o=window._profImg;if(!o)return;navigator.share({files:o.files}).then(closeM).catch(e=>{if(!(e&&e.name==='AbortError'))say(L('Could not share','শেয়ার করা যায়নি'))})}
 function dueRemind(){const cu=dueCust().find(x=>x.k===dueOpen);if(!cu)return;
  const t=L('Dear '+(cu.n||'customer')+', your due at '+(db.shop.name||'our shop')+' is '+money(cu.left)+' ('+ageD(cu)+').'+(dueProm(cu.k)?' You promised to pay on '+dueDF(dueProm(cu.k).d)+'.':'')+' Please pay soon. Thank you.','প্রিয় '+(cu.n||'কাস্টমার')+', '+(db.shop.name||'আমাদের দোকান')+'-এ আপনার বাকি '+money(cu.left)+' ('+ageD(cu)+' ধরে)।'+(dueProm(cu.k)?' আপনি '+dueDF(dueProm(cu.k).d)+' তারিখে দেওয়ার কথা বলেছিলেন।':'')+' অনুগ্রহ করে দ্রুত পরিশোধ করুন। ধন্যবাদ।');
  window.open('https://wa.me/'+String(cu.ph||'').replace(/\D/g,'')+'?text='+encodeURIComponent(plainCur(t)),'_blank')}
@@ -4375,17 +4488,119 @@ function supAcc(){const m={};
  db.products.forEach(p=>(p.lots||[]).forEach(l=>{if(l.src==='s'){const n=l.sup||'—',o=m[n]||(m[n]={n,b:0,r:0,p:0});if(l.ret)o.r+=Math.abs(+l.q||0)*(+l.buy||0);else o.b+=(+l.q||0)*(+l.buy||0)}}));
  (db.spay||[]).forEach(x=>{const o=m[x.sup]||(m[x.sup]={n:x.sup,b:0,r:0,p:0});o.p+=+x.amt||0});
  return Object.values(m).map(o=>({...o,left:r2(o.b-o.r-o.p)}))}
-function vSpay(){const A=supAcc(),H=(db.spay||[]).slice().sort((a,b)=>b.ts-a.ts);
- return `<div class="kp"><div><b class="low">${money(sum(A,a=>Math.max(0,a.left)))}</b><span>${L('Total to pay suppliers','সাপ্লায়ারকে মোট দিতে হবে')}</span></div><div><b>${A.length}</b><span>${L('Suppliers','সাপ্লায়ার')}</span></div></div>`
- +A.map(a=>`<div class="card"><div class="row" style="border:0;padding:0"><b>${esc(a.n)}</b><b class="${a.left>0?'low':''}">${money(a.left)}</b></div><div style="color:var(--muted)">${L('Bought','কেনা')} ${money(a.b)}${a.r>0?' · '+L('Returned','ফেরত')+' '+money(a.r):''} · ${L('Paid','দেওয়া')} ${money(a.p)}${a.left<0?' · '+L('Supplier owes you','সাপ্লায়ার আপনাকে দেবে'):''}</div></div>`).join('')
- +`<h3 class="sh3">${L('Pay supplier','সাপ্লায়ারকে টাকা দিন')}</h3><div class="card"><div class="fm">`
- +F(L('Supplier','সাপ্লায়ার'),`<select id="sp_n">${O(A.map(a=>[a.n,a.n]),'')}</select>`)
- +F(L('Amount paid','কত টাকা দিলেন'),`<input id="sp_a" type="number" inputmode="decimal" min="0" placeholder="0">`)
- +F(L('Note','নোট'),`<input id="sp_t" type="text">`)
- +`</div><button class="btn" onclick="spayAdd()">✔ ${L('Save payment','পেমেন্ট সেভ করুন')}</button><p style="font-size:15px;color:var(--muted)">${L('Note: this is a separate ledger, not counted in cash balance.','নোট: এটি আলাদা খাতা, ক্যাশ ব্যালেন্সে ধরা হয় না।')}</p></div>`
- +(H.length?`<h3 class="sh3">${L('Payments','দেওয়া টাকার তালিকা')}</h3><div class="card">`+H.slice(0,30).map(x=>`<div class="row"><span>${esc(x.sup)}<div style="font-size:15px;color:var(--muted)">${rpDay(x.ts)}${x.note?' · '+esc(x.note):''}</div></span><b>${money(x.amt)}</b></div>`).join('')+'</div>':'')}
-function spayAdd(){const n=V('sp_n'),a=r2(N('sp_a'));if(!n)return say(L('Add stock from a supplier first','আগে সাপ্লায়ার থেকে স্টক যোগ করুন'));if(a<=0)return say(L('Enter amount','পরিমাণ লিখুন'));
- db.spay=db.spay||[];db.spay.push({id:Date.now(),ts:Date.now(),by:meName(),sup:n,amt:a,note:V('sp_t')});sv();say(L('Payment saved','পেমেন্ট সেভ হয়েছে'));shopRender()}
+/* ---------- Supplier: list + profile ---------- */
+function supAll(){const m=new Map(),add=(n,o)=>{n=String(n==null?'':n).trim();if(!n)return;const k=nk(n);if(!m.has(k))m.set(k,{n,m:'',a:''});if(o){const e=m.get(k);if(o.m&&!e.m)e.m=o.m;if(o.a&&!e.a)e.a=o.a}};
+ (db.suppliers||[]).forEach(x=>add(x.n,x));
+ db.products.forEach(p=>(p.lots||[]).forEach(l=>{if(l.src==='s'&&l.sup)add(l.sup)}));
+ (db.spay||[]).forEach(x=>add(x.sup));(db.pret||[]).forEach(x=>add(x.sup));
+ return [...m.values()].sort((x,y)=>x.n.localeCompare(y.n))}
+function supOpenP(enc){location.hash='shop-sup~list~'+enc}
+function vSupList(){const A=supAll();
+ return `<h3 class="sh3" style="margin-top:0">${L('New Supplier Add','নিউ সাপ্লায়ার অ্যাড')}</h3>`+vSupAdd()
+ +`<h3 class="sh3">${L('Supplier List','সাপ্লায়ার লিস্ট')}</h3>`
+ +(A.length?`<div class="card" style="padding:12px;margin:10px 0"><div class="kp" style="margin:0"><div><b>${A.length}</b><span>${L('Total Suppliers','টোটাল সাপ্লায়ার')}</span></div><div><b class="low">${money(sum(supAcc(),a=>Math.max(0,a.left)))}</b><span>${L('Total due to suppliers','সাপ্লায়ারদের মোট বাকি')}</span></div></div></div>`
+ +A.map(s=>`<div class="card" style="cursor:pointer" onclick="supOpenP('${encodeURIComponent(s.n).replace(/'/g,'%27')}')"><div class="row" style="border:0;padding:0"><b>${esc(s.n)}</b><span style="color:var(--muted)">›</span></div><div style="color:var(--muted)">${s.m?esc(s.m):'—'}${s.a?' · '+esc(s.a):''}</div></div>`).join('')
+ :`<div class="card">${L('No supplier yet.','এখনো কোনো সাপ্লায়ার নেই।')}</div>`)}
+function vSupProfile(){const s=supAll().find(x=>nk(x.n)===nk(supOpen));
+ if(!s)return `<div class="card">${L('Supplier not found','সাপ্লায়ার পাওয়া যায়নি')}</div>`;
+ const R=(a,b)=>`<div class="row"><span style="color:var(--muted)">${a}</span><b>${b}</b></div>`;
+ return `<div class="card"><h3 class="sh3" style="text-align:center;margin:0 0 6px">${L('Supplier Profile','সাপ্লায়ার প্রোফাইল')}</h3>`+R(L('Name','নাম'),esc(s.n))+R(L('Mobile','মোবাইল'),s.m?esc(s.m):'—')+R(L('Address','ঠিকানা'),s.a?esc(s.a):'—')+supCall(s)+`</div>`+supAddStock()+supSummary(s)+supPays(s)+supBuys(s)+supRets(s)+supProds(s)+profBtns('sup')}
+/* Supplier profile step 6: per-product account */
+function supProds(s){const E=[];
+ db.products.forEach(p=>{const L0=(p.lots||[]).filter(l=>l.src==='s'&&nk(l.sup)===nk(s.n));if(!L0.length)return;
+  const b=sum(L0.filter(l=>!l.ret),l=>Math.abs(+l.q||0)),r=sum(L0.filter(l=>l.ret),l=>Math.abs(+l.q||0)),amt=sum(L0.filter(l=>!l.ret),l=>Math.abs(+l.q||0)*(+l.buy||0));
+  E.push({pn:(p.cat?p.cat+' · ':'')+p.name,b,r,amt,st:tot(p)})});
+ const h=`<h3 class="sh3">${L('Product-wise account','প্রোডাক্ট অনুযায়ী হিসাব')} (${E.length})</h3>`;
+ if(!E.length)return h+`<div class="card">${L('No product from this supplier yet.','এই সাপ্লায়ার থেকে এখনো কোনো প্রোডাক্ট কেনা হয়নি।')}</div>`;
+ const R=(a,b,c)=>`<div class="row"><span style="color:var(--muted)">${a}</span><b${c?` class="${c}"`:''}>${b}</b></div>`;
+ return h+E.map(e=>`<div class="card"><div class="row" style="border:0;padding:0 0 4px"><b>${esc(e.pn)}</b></div>`
+  +R(L('Taken from supplier','সাপ্লায়ার থেকে নিয়েছি'),e.b+' '+L('pcs','পিছ')+' · '+money(e.amt))
+  +R(L('Returned','ফেরত'),e.r+' '+L('pcs','পিছ'))
+  +R(L('Net from supplier','সাপ্লায়ার থেকে নেট'),(e.b-e.r)+' '+L('pcs','পিছ'))
+  +R(L('In stock now','এখন স্টকে আছে'),e.st+' '+L('pcs','পিছ'))+`</div>`).join('')}
+/* Supplier profile step 4: purchase-return list */
+function supRets(s){const dt=t=>new Date(t).toLocaleDateString('en-GB');
+ const E=(db.pret||[]).filter(x=>nk(x.sup)===nk(s.n)).slice().sort((x,y)=>(y.ts||0)-(x.ts||0));
+ const h=`<h3 class="sh3">${L('Purchase Returns','পন্য ফেরতের তালিকা')} (${E.length})</h3>`;
+ if(!E.length)return h+`<div class="card">${L('No return to this supplier yet.','এই সাপ্লায়ারকে এখনো কিছু ফেরত দেওয়া হয়নি।')}</div>`;
+ return h+E.map(e=>{const v=(e.items||[]).filter(i=>i&&(+i.q||0)>0).map(i=>[i.c,i.s].filter(Boolean).join(' / ')+' × '+(+i.q||0)).join(', ');
+  return `<div class="card"><div class="row" style="border:0;padding:0"><b>${esc(e.pn||'—')}</b><b>${money(+e.amt||0)}</b></div>`
+  +`<div style="color:var(--muted)">${dt(e.ts)} · ${+e.q||0} ${L('pcs','পিছ')} × ${money(+e.rate||0)}${e.by?' · '+esc(e.by):''}</div>`
+  +(v?`<div style="color:var(--muted)">${esc(v)}</div>`:'')+(e.note?`<div style="color:var(--muted)">${L('Note','নোট')}: ${esc(e.note)}</div>`:'')+`</div>`}).join('')
+}
+/* Supplier profile step 3: payments list */
+function supPays(s){const dt=t=>new Date(t).toLocaleDateString('en-GB');
+ const E=(db.spay||[]).filter(x=>nk(x.sup)===nk(s.n)).slice().sort((x,y)=>(y.ts||0)-(x.ts||0));
+ const h=`<h3 class="sh3">${L('Payments','পেমেন্টের তালিকা')} (${E.length})</h3><button class="btn primary supPayBtn" style="margin:0 0 10px;width:100%;font-weight:800" onclick="supPayOpen()">＋ ${L('Add Payment','পেমেন্ট যোগ করুন')}</button>`;
+ if(!E.length)return h+`<div class="card">${L('No payment to this supplier yet.','এই সাপ্লায়ারকে এখনো কোনো পেমেন্ট দেওয়া হয়নি।')}</div>`;
+ return h+E.map(e=>{const parts=['cash','sebaka','split'].includes(e.pay)?MP(e.pay,e.amt,e.split):[],method=parts.length?parts.map(p=>L(p.m==='cash'?'Cash':'Sebaka',p.m==='cash'?'ক্যাশ':'সেবাকা')+' '+money(p.a)).join(' · '):L('Payment method not recorded','পেমেন্টের মাধ্যম রেকর্ড নেই');return `<div class="card"><div class="row" style="border:0;padding:0"><b>${dt(e.ts)}</b><b>${money(+e.amt||0)}</b></div><div style="font-size:14px;color:var(--muted);margin-top:4px">${method}</div>`
+  +((e.note||e.by)?`<div style="color:var(--muted)">${e.note?esc(e.note):''}${e.note&&e.by?' · ':''}${e.by?esc(e.by):''}</div>`:'')+`</div>`}).join('')}
+/* Supplier profile step 2: purchase list (stock-add history) */
+function supBuys(s){const dt=t=>new Date(t).toLocaleDateString('en-GB'),E=[];
+ db.products.forEach(p=>(p.lots||[]).forEach(l=>{if(l.src==='s'&&!l.ret&&nk(l.sup)===nk(s.n)&&(+l.q||0)>0)E.push({ts:l.ts||0,by:l.by||'',pn:(p.cat?p.cat+' · ':'')+p.name,q:+l.q||0,r:+l.buy||0})}));
+ E.sort((x,y)=>y.ts-x.ts);
+ const h=`<h3 class="sh3">${L('Purchases','কেনার তালিকা')} (${E.length})</h3>`;
+ if(!E.length)return h+`<div class="card">${L('No purchase from this supplier yet.','এই সাপ্লায়ার থেকে এখনো কিছু কেনা হয়নি।')}</div>`;
+ return h+E.map(e=>`<div class="card"><div class="row" style="border:0;padding:0"><b>${esc(e.pn)}</b><b>${money(e.q*e.r)}</b></div>`
+  +`<div style="color:var(--muted)">${dt(e.ts)} · ${e.q} ${L('pcs','পিছ')} × ${money(e.r)}${e.by?' · '+esc(e.by):''}</div></div>`).join('')}
+/* Supplier profile step 5: add stock from this supplier (same form as Stock > Add to Stock) */
+function supAddStock(){
+ const f=vStockAdd().replace('<button class="btn" id="src_b" onclick="srcOpen()"></button>','<div id="src_b" style="margin-top:12px;text-align:center;font-weight:700;color:#0F5A45"></div>');
+ return `<details class="supAdd" style="margin:14px 0 0"><summary class="btn supAddBtn" style="cursor:pointer;margin:0 0 10px;list-style:none;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;font-size:18px;font-weight:800;text-align:center"><span>＋ ${L('New Stock from this supplier','এই সাপ্লায়ার থেকে নতুন স্টক যোগ করুন')}</span><span style="font-size:14px;opacity:.8">▾</span></summary>${f}</details>`}
+function supStkInit(){const s=supAll().find(x=>nk(x.n)===nk(supOpen));if(!s||!$('src_b'))return;SRC='s';SUP=s.n;window._supStkSet=true;rdAll()}
+/* Supplier profile step 7a: call / WhatsApp buttons */
+function supCall(s){const ph=String(s.m||'').replace(/[^\d+]/g,''),dg=ph.replace(/\D/g,'');if(!dg)return '';
+ return `<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px"><button class="btn" style="margin:0;width:100%" onclick="location.href='tel:${ph}'">${L('Call','কল')}</button><button class="btn" style="margin:0;width:100%" onclick="window.open('https://wa.me/${dg}','_blank')">WhatsApp</button></div>`}
+/* Supplier profile step 1: accounts summary */
+function supSummary(s){const a=supAcc().find(x=>nk(x.n)===nk(s.n))||{b:0,r:0,p:0,left:0};
+ const bx=(v,t,c)=>`<div><b${c?` class="${c}"`:''}>${money(v)}</b><span>${t}</span></div>`;
+ return `<h3 class="sh3">${L('Account Summary','হিসাবের সারাংশ')}</h3><div class="card"><div class="kp" style="margin:0">`
+  +bx(a.b,L('Total bought','মোট কেনা'))+bx(a.p,L('Total paid','মোট পেমেন্ট দিয়েছি'))
+  +bx(a.r,L('Total returned','মোট পন্য ফেরত'))
+  +bx(Math.abs(a.left),a.left>0?L('Due (supplier gets)','বাকি (সাপ্লায়ার পাবে)'):(a.left<0?L('Advance (we get back)','অগ্রিম (আমরা পাবো)'):L('Due','বাকি')),a.left>0?'low':'')
+  +`</div></div>`}
+function supPayOpen(msg=''){
+ const s=supAll().find(x=>nk(x.n)===nk(supOpen));if(!s)return;
+ const a=supAcc().find(x=>nk(x.n)===nk(s.n))||{left:0};
+ if(dcClosed(dkey(Date.now())))return say(L('Day is closed','দিন বন্ধ করা আছে'));
+ spDone();
+ const balanceLabel=a.left>0?L('Current due','বর্তমান বাকি'):(a.left<0?L('Current advance','বর্তমান অগ্রিম'):L('Current balance','বর্তমান ব্যালেন্স'));
+ $('mdl').innerHTML=`<div class="mb pkm" style="text-align:left;max-height:84vh;overflow:auto">
+  <div class="pkh"><h3>${L('Pay Supplier','সাপ্লায়ারকে পেমেন্ট')}</h3><button type="button" class="pkx" onclick="closeM()" aria-label="${L('Close','বন্ধ')}">${PKX}</button></div>
+  <p style="margin-top:0;font-weight:700">${esc(s.n)}</p>
+  <div class="pkq"><span>${balanceLabel}</span><b class="${a.left>0?'low':''}">${money(Math.abs(a.left))}</b></div>
+  <p class="pkhint">${L('If the payment is more than the due, the extra amount will be recorded as an advance.','বাকির চেয়ে বেশি পেমেন্ট দিলে অতিরিক্ত টাকা অগ্রিম হিসেবে জমা হবে।')}</p>
+  ${msg?`<p class="low">${msg}</p>`:''}<div class="fm">`
+  +F(L('Payment amount','পেমেন্টের পরিমাণ'),`<input id="sup_payamount" type="number" inputmode="decimal" min="0.01" step="0.01" placeholder="0.00">`)
+  +F(L('Payment method','পেমেন্টের মাধ্যম'),`<select id="sup_paymethod" style="display:none">${O(PAY().filter(x=>['cash','sebaka','split'].includes(x[0])),'cash')}</select><input id="sup_paymethod_picker" class="pkb" type="text" readonly inputmode="none" aria-haspopup="dialog" placeholder="${L('Select','বাছুন')}" onclick="uiSelOpen(document.getElementById('sup_paymethod'))">`)
+  +F(L('Note (optional)','নোট (ঐচ্ছিক)'),`<input id="sup_paynote" type="text" autocomplete="off" placeholder="${L('Write a note','নোট লিখুন')}">`)
+  +`</div><button class="pkbtn" onclick="supPaySave()">✔ ${L('Save Payment','পেমেন্ট সেভ করুন')}</button><button class="pkbtn pkgh" onclick="closeM()">${L('Cancel','বাতিল')}</button></div>`;
+ const pm=$('sup_paymethod'),pmPicker=$('sup_paymethod_picker');if(pm&&pmPicker){pm._pb=pmPicker;const opt=pm.options[pm.selectedIndex];pmPicker.value=opt?opt.text:''}
+ $('mdl').classList.add('on');
+}
+function supPaySave(){
+ const s=supAll().find(x=>nk(x.n)===nk(supOpen));if(!s)return closeM();
+ const a=r2(N('sup_payamount')),m=$('sup_paymethod')?.value||'cash';
+ if(dcClosed(dkey(Date.now())))return say(L('Day is closed','দিন বন্ধ করা আছে'));
+ if(!(a>0))return supPayOpen(L('Enter a valid payment amount','সঠিক পেমেন্টের পরিমাণ লিখুন'));
+ if(m==='split'&&!spOk('sup_paymethod',a))return;
+ const now=Date.now(),split=spC('sup_paymethod');db.spay=db.spay||[];
+ db.spay.push({id:'supplier-payment-'+now,ts:now,by:meName(),sup:s.n,amt:a,pay:m,split,note:V('sup_paynote')});
+ spDone();sv();closeM();say(L('Supplier payment saved','সাপ্লায়ারের পেমেন্ট সেভ হয়েছে'));shopRender();
+}
+function supAdd(){const n=V('sa_n').trim();
+ if(!n)return say(L('Enter supplier name','সাপ্লায়ারের নাম লিখুন'));
+ if(supAll().some(x=>nk(x.n)===nk(n)))return say(L('Already exists','আগে থেকেই আছে'));
+ db.suppliers=db.suppliers||[];db.suppliers.push({id:Date.now(),n,m:V('sa_m').trim(),a:V('sa_a').trim()});
+ sv();say(L('Supplier added','সাপ্লায়ার যোগ হয়েছে'));shopRender()}
+function vSupAdd(){
+ return `<div class="card"><div class="fm">`
+ +F(L('Supplier name','সাপ্লায়ারের নাম'),`<input id="sa_n" type="text" autocomplete="off">`)
+ +F(L('Mobile number (optional)','মোবাইল নাম্বার (ঐচ্ছিক)'),`<input id="sa_m" type="tel" inputmode="tel" autocomplete="off">`)
+ +F(L('Address (optional)','ঠিকানা (ঐচ্ছিক)'),`<input id="sa_a" type="text" autocomplete="off">`)
+ +`</div><button class="btn" onclick="supAdd()">✔ ${L('Add supplier','সাপ্লায়ার যোগ করুন')}</button></div>`}
+const supTile=(h,ic,t)=>'<button class="tile" onclick="location.hash=\''+h+'\'"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+ICO[ic]+'"/></svg><em class="kbw"><b class="kbi" style="'+kbm(ic)+'"></b></em></i><span>'+t+'</span></button>';
+function vSup(){return supOpen?vSupProfile():vSupList()}
 /* ---------- Purchase Return (পন্য ফেরত) ---------- */
 let PRS={sup:'',pid:'',q:{},rate:'',note:''};
 function prAvail(p,sup){return sum((p.lots||[]).filter(l=>l.src==='s'&&nk(l.sup)===nk(sup)),l=>+l.q||0)}
@@ -5756,6 +5971,40 @@ html body #shop .card.apc #sEst{display:flex!important;align-items:center!import
 html body #shop .card.apc #sEst{align-items:stretch!important;line-height:1.35!important}
 html body #shop .card.apc #sEst button{flex:none!important;margin:0!important;white-space:nowrap!important;align-self:stretch!important;display:flex!important;align-items:center!important;justify-content:center!important}
 html body #shop .card.apc #sEst span{flex:1 1 auto!important;min-width:0!important;align-self:center!important;font-size:14px!important;line-height:1.35!important}
+
+/* Supplier Profile action buttons: use the same raised, clean button finish in both themes. */
+html body #shop .supAdd>summary.supAddBtn,
+html body #shop .supPayBtn,
+html body #shop .supProfBtns .btn{
+ position:relative!important;display:flex!important;align-items:center!important;justify-content:center!important;
+ min-height:50px!important;padding:11px 16px!important;margin:0!important;
+ border:0!important;border-radius:14px!important;background:#FFD54F!important;color:#0B2B22!important;
+ font-family:inherit!important;font-size:16px!important;font-weight:700!important;line-height:1.35!important;
+ text-align:center!important;text-shadow:none!important;filter:none!important;
+ box-shadow:0 1px 2px rgba(124,91,13,.10),0 4px 8px rgba(124,91,13,.12),0 12px 24px rgba(124,91,13,.14)!important;
+ transition:box-shadow .2s ease,transform .15s ease,filter .15s ease!important;
+}
+html body #shop .supAdd>summary.supAddBtn{list-style:none!important;cursor:pointer!important;}
+html body #shop .supAdd>summary.supAddBtn::-webkit-details-marker{display:none!important}
+html body #shop .supProfBtns .btn{width:100%!important;}
+html body #shop .supAdd>summary.supAddBtn:active,
+html body #shop .supPayBtn:active,
+html body #shop .supProfBtns .btn:active{
+ transform:translateY(1px) scale(.985)!important;
+ box-shadow:0 1px 2px rgba(124,91,13,.12),0 3px 6px rgba(124,91,13,.14)!important;
+}
+html[data-theme="dark"] body #shop .supAdd>summary.supAddBtn,
+html[data-theme="dark"] body #shop .supPayBtn,
+html[data-theme="dark"] body #shop .supProfBtns .btn{
+ background:#0F5A45!important;color:#FFFFFF!important;
+ box-shadow:0 1px 2px rgba(11,43,34,.14),0 4px 8px rgba(11,43,34,.16),0 12px 24px rgba(11,43,34,.20)!important;
+}
+html[data-theme="dark"] body #shop .supAdd>summary.supAddBtn:active,
+html[data-theme="dark"] body #shop .supPayBtn:active,
+html[data-theme="dark"] body #shop .supProfBtns .btn:active{
+ box-shadow:0 1px 2px rgba(11,43,34,.16),0 3px 6px rgba(11,43,34,.18)!important;
+}
+
 /* toast popup: same soft-rounded shape as the card buttons (14px), smooth premium rise-in */
 html body .toast{border-radius:14px!important;border:0!important;box-shadow:0 1px 2px rgba(11,43,34,.14),0 8px 18px rgba(11,43,34,.20),0 18px 40px rgba(11,43,34,.22)!important;
  opacity:0!important;visibility:hidden;transform:translate(-50%,28px) scale(.94)!important;filter:blur(3px);will-change:transform,opacity,filter;
@@ -6071,7 +6320,7 @@ sync();
 </script>
 <script>
 (function(){
-const AMT={o_advp:'o_adv',o_bp:null,cx_m:'cx_a',c_m:'c_a',e_m:'e_a',op_paymethod:'op_payamount'},SP={};
+const AMT={o_advp:'o_adv',o_bp:null,cx_m:'cx_a',c_m:'c_a',e_m:'e_a',op_paymethod:'op_payamount',sup_paymethod:'sup_payamount'},SP={};
 const g=id=>document.getElementById(id),r=n=>Math.round(n*100)/100;
 window.spC=id=>g(id)&&g(id).value==='split'&&SP[id]?+SP[id].c||0:0;
 window.spDone=()=>{for(const k in SP)delete SP[k]};
