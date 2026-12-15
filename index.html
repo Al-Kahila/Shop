@@ -1846,7 +1846,7 @@ let tm;
 const SK='alkahila_shop';let db={};try{db=JSON.parse(localStorage.getItem(SK))||{}}catch(e){}
 db=Object.assign({products:[],sales:[],exp:[],cur:'SAR',shop:{name:'Al-Kahila Est.',phone:'',vat:''}},db);
 /* DEMO DATASET: realistic, linked 43-day shop history for testing. This replaces prior local demo/business records once per dataset version. */
-const DEMO_DATA_VERSION='alkahila-shop-demo-2026-12-13-v1';
+const DEMO_DATA_VERSION='alkahila-shop-demo-2026-12-16-fifo-v2';
 if(db.demoDatasetVersion!==DEMO_DATA_VERSION){
  const keepAdmin=db.admin;
  const D=(day,h=11,m=0)=>new Date(2026,10,1+day,h,m,0,0).getTime();
@@ -1871,10 +1871,11 @@ if(db.demoDatasetVersion!==DEMO_DATA_VERSION){
   {id:2104,n:'Makkah Fashion Wholesale',m:'+966501234104',a:'Makkah, Saudi Arabia'}
  ];
  const products=defs.map((d,i)=>{
-  const q=d.vars.reduce((s,v)=>s+v[2],0),q1=Math.round(q*.68),q2=q-q1,s1=suppliers[d.sup].n,s2=suppliers[(d.sup+1)%suppliers.length].n;
+  const q=d.vars.reduce((s,v)=>s+v[2],0),s1=suppliers[d.sup].n,s2=suppliers[(d.sup+1)%suppliers.length].n,cols1=[],cols2=[];
+  d.vars.forEach(v=>{const a=Math.round(v[2]*.68),b=v[2]-a;if(a)cols1.push({c:v[0],z:{[v[1]]:a}});if(b)cols2.push({c:v[0],z:{[v[1]]:b}})});const q1=cols1.reduce((a,c)=>a+Object.values(c.z).reduce((x,y)=>x+y,0),0),q2=cols2.reduce((a,c)=>a+Object.values(c.z).reduce((x,y)=>x+y,0),0);
   return {id:1001+i,name:d.name,cat:d.cat,buy:d.buy,sell:d.sell,low:d.low,demo:true,
    v:d.vars.map(v=>({s:v[1],c:v[0],q:v[2]})),
-   lots:[{ts:D(i,10),by:'Demo Manager',src:'s',sup:s1,q:q1,buy:d.buy,sell:d.sell},{ts:D(17+i%5,12),by:'Demo Manager',src:'s',sup:s2,q:q2,buy:d.buy,sell:d.sell}]
+   lots:[{lid:'demo-'+(1001+i)+'-a',ts:D(i,10),by:'Demo Manager',src:'s',sup:s1,q:q1,buy:d.buy,sell:d.sell,cols:cols1,leftCols:cols1.flatMap(c=>Object.entries(c.z).map(([s,q])=>({c:c.c,s,q})))},{lid:'demo-'+(1001+i)+'-b',ts:D(17+i%5,12),by:'Demo Manager',src:'s',sup:s2,q:q2,buy:d.buy,sell:d.sell,cols:cols2,leftCols:cols2.flatMap(c=>Object.entries(c.z).map(([s,q])=>({c:c.c,s,q}))) }]
   };
  });
  const remain=products.map(p=>p.v.map(v=>v.q));
@@ -1885,7 +1886,7 @@ if(db.demoDatasetVersion!==DEMO_DATA_VERSION){
   ['Khadija Salem','+966501110113'],['Dina Faris','+966501110114'],['Layla Mansour','+966501110115'],['Walk-in Customer','']
  ];
  const sales=[];let saleSeq=0;
- for(let day=0;day<43;day++){
+ for(let day=0;day<46;day++){
   if([4,11,18,25,32].includes(day))continue;
   const count=1+(day%8===0?1:0);
   for(let j=0;j<count;j++){
@@ -1911,14 +1912,16 @@ if(db.demoDatasetVersion!==DEMO_DATA_VERSION){
    sales.push({id:5000+saleSeq,ts,by:'Demo Manager',memo:'AK-'+String(saleSeq).padStart(4,'0'),items:lines,sub,bdisc,adj:0,disc:R(lines.reduce((s,x)=>s+x.disc,0)+bdisc),total,cost,profit:R(total-cost),paid,due,pay:pays.length>1?'cash':(pays[0]?.m||'cash'),pays,cn:ci===15?'':cust[0].trim(),cp:cust[1]});
   }
  }
+ // Apply every POS sale to supplier lots in FIFO order and retain the exact allocation on each line.
+ sales.filter(b=>!b.order).sort((a,b)=>a.ts-b.ts).forEach(b=>b.items.forEach(it=>{const p=products.find(x=>x.id===it.pid);if(!p)return;let need=it.q;it.lotAlloc=[];p.lots.slice().sort((a,b)=>a.ts-b.ts).forEach(l=>{if(need<=0)return;const z=(l.leftCols||[]).find(x=>String(x.c)===String(it.c)&&String(x.s)===String(it.s));if(!z)return;const have=+z.q||0,take=Math.min(need,have);if(take>0){z.q=have-take;need-=take;it.lotAlloc.push({pid:p.id,lid:l.lid,ts:l.ts,src:l.src,sup:l.sup,c:it.c,s:it.s,q:take})}})}));
  // One purchase return: reduce the same product's actual variant stock and supplier balance.
  const pretDay=31,pretProduct=products[0],pretVariant=pretProduct.v.find(v=>v.c==='কালো'&&v.s==='54');
- if(pretVariant&&pretVariant.q>2){pretVariant.q-=2;pretProduct.lots.push({ts:D(pretDay,13),by:'Demo Manager',src:'s',sup:suppliers[0].n,q:-2,buy:pretProduct.buy,sell:pretProduct.sell,ret:1});}
- const pret=[{id:7001,ts:D(pretDay,13),by:'Demo Manager',sup:suppliers[0].n,pid:pretProduct.id,pn:pretProduct.cat+' · '+pretProduct.name,items:[{c:'কালো',s:'54',q:2}],q:2,rate:pretProduct.buy,amt:pretProduct.buy*2,note:'Quality check – damaged pieces'}];
+ const pretAlloc=[];if(pretVariant&&pretVariant.q>2){pretVariant.q-=2;let need=2;pretProduct.lots.filter(l=>l.src==='s'&&l.sup===suppliers[0].n).sort((a,b)=>a.ts-b.ts).forEach(l=>{if(need<=0)return;const z=(l.leftCols||[]).find(x=>x.c==='কালো'&&x.s==='54');if(!z)return;const take=Math.min(need,z.q);z.q-=take;need-=take;pretAlloc.push({pid:pretProduct.id,lid:l.lid,ts:l.ts,src:l.src,sup:l.sup,c:'কালো',s:'54',q:take})});pretProduct.lots.push({ts:D(pretDay,13),by:'Demo Manager',src:'s',sup:suppliers[0].n,q:-2,buy:pretProduct.buy,sell:pretProduct.sell,ret:1,cols:[]});}
+ const pret=[{id:7001,ts:D(pretDay,13),by:'Demo Manager',sup:suppliers[0].n,pid:pretProduct.id,pn:pretProduct.cat+' · '+pretProduct.name,items:[{c:'কালো',s:'54',q:2}],lotAlloc:pretAlloc,q:2,rate:pretProduct.buy,amt:pretProduct.buy*2,note:'Quality check – damaged pieces'}];
  // Sales return linked to a real POS bill and its exact item index.
  let sret=[];const returnSale=sales.find(b=>!b.order&&b.items.some(i=>i.pid===1001&&i.q>0));
- if(returnSale){const ix=returnSale.items.findIndex(i=>i.pid===1001&&i.q>0),it=returnSale.items[ix],refund=R(it.total/it.q);const p=products.find(x=>x.id===it.pid),v=p.v.find(x=>x.s===it.s&&x.c===it.c);if(v)v.q+=1;
-  sret.push({id:7101,ts:D(36,15,20),by:'Demo Manager',sid:returnSale.id,sn:'Sale Return · '+returnSale.memo,sdt:new Date(returnSale.ts).toLocaleDateString('en-GB'),memo:returnSale.memo,cn:returnSale.cn,cp:returnSale.cp,k:(returnSale.cp||'').trim()||('~'+(returnSale.cn||'')),items:[{ix,pid:it.pid,pn:it.pn,cat:it.cat,s:it.s,c:it.c,q:1,amt:refund}],q:1,total:refund,cost:R(it.cost/it.q),mode:'cash',credit:0,cashOut:refund,allocs:[]});
+ if(returnSale){const ix=returnSale.items.findIndex(i=>i.pid===1001&&i.q>0),it=returnSale.items[ix],refund=R(it.total/it.q),p=products.find(x=>x.id===it.pid),v=p.v.find(x=>x.s===it.s&&x.c===it.c),lotAlloc=[];let need=1;for(const a of it.lotAlloc||[]){if(need<=0)break;const take=Math.min(need,a.q);if(take>0){lotAlloc.push({...a,q:take});const l=p.lots.find(x=>x.lid===a.lid),z=l&&(l.leftCols||[]).find(x=>x.c===a.c&&x.s===a.s);if(z)z.q+=take;need-=take}}if(v)v.q+=1;
+  sret.push({id:7101,ts:D(36,15,20),by:'Demo Manager',sid:returnSale.id,sn:'Sale Return · '+returnSale.memo,sdt:new Date(returnSale.ts).toLocaleDateString('en-GB'),memo:returnSale.memo,cn:returnSale.cn,cp:returnSale.cp,k:(returnSale.cp||'').trim()||('~'+(returnSale.cn||'')),items:[{ix,pid:it.pid,pn:it.pn,cat:it.cat,s:it.s,c:it.c,q:1,amt:refund,lotAlloc}],q:1,total:refund,cost:R(it.cost/it.q),mode:'cash',credit:0,cashOut:refund,allocs:[]});
  }
  // Apply POS sales to on-hand stock after all movements have been recorded.
  products.forEach((p,pi)=>p.v.forEach((v,vi)=>{v.q=remain[pi][vi]}));
@@ -1928,11 +1931,11 @@ if(db.demoDatasetVersion!==DEMO_DATA_VERSION){
  if(sret.length){const r=sret[0],p=products.find(x=>x.id===r.items[0].pid),v=p.v.find(x=>x.s===r.items[0].s&&x.c===r.items[0].c);if(v)v.q+=1;}
  // Partial due collections are allocated to the exact outstanding sales.
  const dues=[];let dueSeq=0;
- sales.filter(b=>b.due>0).forEach((b,i)=>{if(i%2!==0)return;const amt=R(b.due*.5),ts=Math.min(D(42,22,0),b.ts+((3+i%5)*86400000)),allocs=[{sid:b.id,a:amt}];dueSeq++;dues.push({id:8000+dueSeq,ts,by:'Demo Manager',k:(b.cp||'').trim()||('~'+(b.cn||'')),ph:b.cp,cn:b.cn,amt,pay:dueSeq%2?'cash':'sebaka',allocs});});
+ sales.filter(b=>b.due>0).forEach((b,i)=>{if(i%2!==0)return;const amt=R(b.due*.5),ts=Math.min(D(45,22,0),b.ts+((3+i%5)*86400000)),allocs=[{sid:b.id,a:amt}];dueSeq++;dues.push({id:8000+dueSeq,ts,by:'Demo Manager',k:(b.cp||'').trim()||('~'+(b.cn||'')),ph:b.cp,cn:b.cn,amt,pay:dueSeq%2?'cash':'sebaka',allocs});});
  // Made-to-order work: two completed deliveries, three pending orders and one cancelled order.
  const orders=[];let os=0;
  const makeOrder=(day,name,phone,status,advance,advPay,items,deliveryOffset,memo)=>{
-  const total=R(items.reduce((s,x)=>s+x.q*x.pr,0)),id=9000+(++os),ts=D(day,12,20),adv=advance,bal=R(total-adv),o={id,ts,by:'Demo Manager',status,advIn:true,n:name,ph:phone,od:DK(day),dd:DK(Math.min(42,day+deliveryOffset)),items,total,adv,advPay,bal,memo};
+  const total=R(items.reduce((s,x)=>s+x.q*x.pr,0)),id=9000+(++os),ts=D(day,12,20),adv=advance,bal=R(total-adv),o={id,ts,by:'Demo Manager',status,advIn:true,n:name,ph:phone,od:DK(day),dd:DK(Math.min(45,day+deliveryOffset)),items,total,adv,advPay,bal,memo};
   if(status==='delivered'){
    o.dts=D(day+deliveryOffset,16,10);o.balPay='sebaka';o.saleId=6000+os;
    const its=items.map(x=>({pid:null,pn:x.pn,cat:'',s:'',c:'',q:x.q,price:x.pr,amt:x.q*x.pr,cost:x.q*x.cs,disc:0,total:x.q*x.pr})),cost=R(its.reduce((s,x)=>s+x.cost,0));
@@ -1957,23 +1960,28 @@ if(db.demoDatasetVersion!==DEMO_DATA_VERSION){
   [39,'Utilities',120,'transfer','Internet and utilities'],[41,'Other',95,'cash','Shop maintenance'],[42,'Snacks',26,'cash','Staff refreshments']
  ];
  exPlan.forEach((x,i)=>exp.push({ts:D(x[0],16,i%50),by:'Demo Manager',type:x[1],amt:x[2],pay:x[3],note:x[4]}));
+ const dnames=['Omar','Khalid','Shop Assistant'];
+ const dmove=[{id:11001,ts:D(6,13),type:'out',amt:120,why:'owner',note:'Small cash withdrawal',by:'Demo Manager'},{id:11002,ts:D(14,15),type:'out',amt:500,why:'bank',note:'Cash deposited to bank',by:'Demo Manager'},{id:11003,ts:D(22,12),type:'in',amt:250,why:'bank',note:'Cash withdrawn from bank',by:'Demo Manager'},{id:11004,ts:D(30,16),type:'out',amt:75,why:'n:Omar',note:'Petty cash issued',by:'Demo Manager'},{id:11005,ts:D(44,11),type:'in',amt:180,why:'other',note:'Cash adjustment',by:'Demo Manager'}];
  // Supplier account payments are separate from cash-flow expenses, as in the app's ledger design.
  const spay=[];let payId=0;const purchased={};products.forEach(p=>(p.lots||[]).forEach(l=>{if(l.src==='s'&&!l.ret)purchased[l.sup]=(purchased[l.sup]||0)+l.q*l.buy}));
- suppliers.forEach((s,i)=>{const gross=purchased[s.n]||0;if(gross>0){const first=R(gross*.34),second=R(gross*.18);spay.push({id:10000+(++payId),ts:D(15+i,14),by:'Demo Manager',sup:s.n,amt:first,note:'Part payment – invoice settlement'});spay.push({id:10000+(++payId),ts:D(34+i,14),by:'Demo Manager',sup:s.n,amt:second,note:'Second supplier payment'});}});
+ suppliers.forEach((s,i)=>{const gross=purchased[s.n]||0;if(gross>0){const first=R(gross*.34),second=R(gross*.18);spay.push({id:10000+(++payId),ts:D(15+i,14),by:'Demo Manager',sup:s.n,amt:first,pay:i%2?'sebaka':'cash',note:'Part payment – invoice settlement'});spay.push({id:10000+(++payId),ts:D(34+i,14),by:'Demo Manager',sup:s.n,amt:second,pay:i%2?'cash':'sebaka',note:'Second supplier payment'});}});
  // Starting cash is rolled forward day by day from the actual demo cash movements.
  const start={};let balance=3200;
  const cashPay=(b)=>b.pays?b.pays.filter(x=>x.m==='cash').reduce((s,x)=>s+x.a,0):(b.pay==='cash'?b.paid:0);
  const cashMethod=(m,a)=>m==='cash'?a:0;
- for(let day=0;day<43;day++){
+ for(let day=0;day<46;day++){
   const key=DK(day);start[key]=R(balance);let incoming=0,outgoing=0;
   sales.filter(b=>KEY(b.ts)===key).forEach(b=>{if(b.order){const o=orders.find(x=>x.id===b.order);if(o)incoming+=cashMethod(o.balPay,o.bal)}else incoming+=cashPay(b)});
   dues.filter(c=>KEY(c.ts)===key).forEach(c=>incoming+=cashMethod(c.pay,c.amt));
+  spay.filter(x=>KEY(x.ts)===key).forEach(x=>outgoing+=cashMethod(x.pay,x.amt));
+  dmove.filter(x=>KEY(x.ts)===key).forEach(x=>{if(x.type==='in')incoming+=x.amt;else outgoing+=x.amt});
   orders.forEach(o=>{if(o.advIn&&KEY(o.ts)===key)incoming+=cashMethod(o.advPay,o.adv);if(o.status==='cancelled'&&o.cts&&KEY(o.cts)===key)outgoing+=cashMethod(o.refund.pay,o.refund.amt)});
   sret.filter(r=>KEY(r.ts)===key).forEach(r=>outgoing+=r.cashOut||0);
   exp.filter(x=>KEY(x.ts)===key&&x.pay==='cash').forEach(x=>outgoing+=x.amt);
   balance=R(balance+incoming-outgoing);
  }
- const fresh={products,sales,exp,cur:'SAR',shop:{name:'Al-Kahila Est.',phone:'',vat:''},suppliers,orders,dues,spay,pret,sret,start,
+ const accountOpening={cash:{date:DK(0),amount:3200},sebaka:{date:DK(0),amount:1200}},accountOpeningHistory=[{id:12001,account:'cash',type:'opening',date:DK(0),amount:3200,delta:3200,ts:D(0,8)},{id:12002,account:'sebaka',type:'opening',date:DK(0),amount:1200,delta:1200,ts:D(0,8)}];
+ const fresh={products,sales,exp,cur:'SAR',shop:{name:'Al-Kahila Est.',phone:'',vat:''},suppliers,orders,dues,spay,pret,sret,start,dmove,dnames,accountOpening,accountOpeningHistory,
   pcats:[...new Set(defs.map(x=>x.cat))],pmods:defs.map(x=>({c:x.cat,n:x.name})),pcols:['কালো','নেভি','ধূসর','অলিভ','সাদা','বেবি পিংক','মেরুন','অফ হোয়াইট','মাস্টার্ড','সবুজ','লাল','গোলাপি','স্কিন'],pcolx:[],ecats:[],ehid:[],holds:[],demoSeeded:true,demoDatasetVersion:DEMO_DATA_VERSION};
  if(keepAdmin)fresh.admin=keepAdmin;
  db=fresh;
@@ -2428,12 +2436,40 @@ function cashAll(){let c=0;
  (db.dmove||[]).forEach(m=>{c+=m.type==='in'?(+m.amt||0):-(+m.amt||0)});
  return c}
 
+/* ---------- FIFO lot allocation: supplier-owned stock stays traceable ---------- */
+function lotKey(l,i){if(!l.lid)l.lid='lot-'+String(l.ts||0)+'-'+String(i);return l.lid}
+function lotLeft(l){
+ if(Array.isArray(l.leftCols))return l.leftCols;
+ const src=Array.isArray(l.cols)?l.cols:[];l.leftCols=[];
+ src.forEach(c=>Object.entries(c.z||{}).forEach(([s,q])=>{if(+q>0)l.leftCols.push({c:String(c.c||''),s:String(s||''),q:+q})}));
+ return l.leftCols;
+}
+function lotQty(l,c,s){return sum(lotLeft(l).filter(x=>String(x.c)===String(c)&&String(x.s)===String(s)),x=>+x.q||0)}
+function lotAdjustAlloc(alloc,dir){
+ for(const a of alloc||[]){if(a.untracked)continue;const p=db.products.find(x=>String(x.id)===String(a.pid));if(!p)continue;
+  const l=(p.lots||[]).find((x,i)=>lotKey(x,i)===a.lid)|| (p.lots||[]).find(x=>String(x.ts||'')===String(a.ts||'')&&String(x.sup||'')===String(a.sup||'')&&x.src===a.src);
+  if(!l)continue;const left=lotLeft(l);let z=left.find(x=>String(x.c)===String(a.c)&&String(x.s)===String(a.s));
+  if(!z&&dir>0){z={c:a.c,s:a.s,q:0};left.push(z)}if(z)z.q=Math.max(0,(+z.q||0)+dir*(+a.q||0));
+ }
+}
+function lotTake(p,c,s,q,onlySupplier){
+ let need=Math.max(0,+q||0),out=[];const lots=(p.lots||[]).map((l,i)=>({l,i})).filter(x=>!x.l.ret&&['s','f'].includes(x.l.src)&&(!onlySupplier||x.l.src==='s'&&nk(x.l.sup)===nk(onlySupplier))).sort((a,b)=>(+a.l.ts||0)-(+b.l.ts||0));
+ for(const x of lots){if(need<=0)break;const l=x.l,left=lotLeft(l),z=left.find(v=>String(v.c)===String(c)&&String(v.s)===String(s));if(!z||z.q<=0)continue;const take=Math.min(need,+z.q||0);z.q-=take;need-=take;out.push({pid:p.id,lid:lotKey(l,x.i),ts:l.ts||0,src:l.src,sup:l.sup||'',c,s,q:take});}
+ if(need>0&&!onlySupplier)out.push({pid:p.id,untracked:1,c,s,q:need});
+ return out;
+}
+function lotAllocForReturn(it,q){
+ let need=Math.max(0,+q||0),skip=sum((db.sret||[]).flatMap(r=>r.items||[]).filter(x=>String(x.pid)===String(it.pid)&&String(x.ix)===String(it._ix)),x=>+x.q||0),out=[];
+ for(const a of it.lotAlloc||[]){const used=Math.min(skip,+a.q||0);skip-=used;const avail=(+a.q||0)-used;if(avail<=0)continue;const take=Math.min(need,avail);if(take>0){out.push({...a,q:take});need-=take}if(need<=0)break;}
+ return out;
+}
+
 /* ---------- sale edit / delete ---------- */
 let sEditId=null,sdDraft=null;
 const sOld=()=>sEditId===null?null:db.sales.find(x=>x.id===sEditId)||null;
 const sBack=(pid,s,c)=>{const o=sOld();return o?sum(itemsOf(o).filter(i=>i.pid===pid&&i.s===s&&i.c===c),i=>i.q):0};
 
-function stockBack(b){itemsOf(b).forEach(i=>{if(i.pid==null)return;const p=db.products.find(x=>x.id===i.pid),v=p&&p.v.find(x=>x.s===i.s&&x.c===i.c);if(v)v.q+=i.q})}
+function stockBack(b){itemsOf(b).forEach(i=>{if(i.pid==null)return;const p=db.products.find(x=>x.id===i.pid),v=p&&p.v.find(x=>x.s===i.s&&x.c===i.c);if(v)v.q+=i.q;if(i.lotAlloc)lotAdjustAlloc(i.lotAlloc,1)})}
 
 function sEdit(id){const b=db.sales.find(x=>x.id===id);if(!b||b.order)return;if((db.sret||[]).some(r=>r.sid===id)){say(L('This sale has returns, so it cannot be edited','এই বিক্রিতে পণ্য ফেরত আছে, তাই এডিট করা যাবে না'));return}
  const its=itemsOf(b);if(its.some(i=>i.pid==null)){say(L('This old bill cannot be edited','এই পুরনো বিল এডিট করা যাবে না'));return}
@@ -3087,7 +3123,7 @@ function doSale(ok){
   if(inCart(it.pid,it.s,it.c)>v.q+sBack(it.pid,it.s,it.c))return say(L('Not enough stock','স্টক যথেষ্ট নয়'))}
  if(ok!==true){saleConfirm(c,n,h);return}
  if(E)stockBack(E);
- const items=sd.items.map(it=>{const p=db.products.find(x=>x.id===it.pid),v=p&&p.v.find(x=>x.s===it.s&&x.c===it.c);if(v)v.q-=it.q;const cb=it.cb!=null?it.cb:(p?(+p.buy||0):0);return {pid:it.pid,pn:p?p.name:it.pn,cat:p?(p.cat||''):(it.cat||''),s:it.s,c:it.c,q:it.q,price:it.lt!=null?r2(it.lt/it.q):it.pr,amt:it.lt!=null?it.lt:null,cost:cb*it.q,disc:it.d,total:(it.lt!=null?it.lt:it.pr*it.q)-it.d}});
+ const items=sd.items.map(it=>{const p=db.products.find(x=>x.id===it.pid),v=p&&p.v.find(x=>x.s===it.s&&x.c===it.c);if(v)v.q-=it.q;const cb=it.cb!=null?it.cb:(p?(+p.buy||0):0),lotAlloc=p?lotTake(p,it.c,it.s,it.q):[];return {pid:it.pid,pn:p?p.name:it.pn,cat:p?(p.cat||''):(it.cat||''),s:it.s,c:it.c,q:it.q,price:it.lt!=null?r2(it.lt/it.q):it.pr,amt:it.lt!=null?it.lt:null,cost:cb*it.q,disc:it.d,total:(it.lt!=null?it.lt:it.pr*it.q)-it.d,lotAlloc}});
  const nb={id:E?E.id:Date.now(),ts:E?E.ts:Date.now(),by:(E&&E.by)||meName(),memo:m,items,sub:c.sub,bdisc:c.bd,adj:c.total-c.auto,disc:sum(items,i=>i.disc)+c.bd,total:c.total,cost:c.cost,profit:c.profit,paid:c.paid,due:c.due,pay:sd.pay==='split'?((+sd.sc||0)>=(+sd.ss||0)?'cash':'sebaka'):sd.pay,cn:n,cp:h};
  if(sd.pay==='split'){nb.pays=[];if(+sd.sc>0)nb.pays.push({m:'cash',a:r2(+sd.sc)});if(+sd.ss>0)nb.pays.push({m:'sebaka',a:r2(+sd.ss)})}
  if(E){db.sales[db.sales.indexOf(E)]=nb;sEditEnd()}
@@ -4498,18 +4534,24 @@ function supOpenP(enc){location.hash='shop-sup~list~'+enc}
 function vSupList(){const A=supAll();
  return `<h3 class="sh3" style="margin-top:0">${L('New Supplier Add','নিউ সাপ্লায়ার অ্যাড')}</h3>`+vSupAdd()
  +`<h3 class="sh3">${L('Supplier List','সাপ্লায়ার লিস্ট')}</h3>`
- +(A.length?`<div class="card" style="padding:12px;margin:10px 0"><div class="kp" style="margin:0"><div><b>${A.length}</b><span>${L('Total Suppliers','টোটাল সাপ্লায়ার')}</span></div><div><b class="low">${money(sum(supAcc(),a=>Math.max(0,a.left)))}</b><span>${L('Total due to suppliers','সাপ্লায়ারদের মোট বাকি')}</span></div></div></div>`
+ +(A.length?`<div class="kp"><div><b>${A.length}</b><span>${L('Total Suppliers','টোটাল সাপ্লায়ার')}</span></div><div><b class="low">${money(sum(supAcc(),a=>Math.max(0,a.left)))}</b><span>${L('Total due to suppliers','সাপ্লায়ারদের মোট বাকি')}</span></div></div>`
  +A.map(s=>`<div class="card" style="cursor:pointer" onclick="supOpenP('${encodeURIComponent(s.n).replace(/'/g,'%27')}')"><div class="row" style="border:0;padding:0"><b>${esc(s.n)}</b><span style="color:var(--muted)">›</span></div><div style="color:var(--muted)">${s.m?esc(s.m):'—'}${s.a?' · '+esc(s.a):''}</div></div>`).join('')
  :`<div class="card">${L('No supplier yet.','এখনো কোনো সাপ্লায়ার নেই।')}</div>`)}
 function vSupProfile(){const s=supAll().find(x=>nk(x.n)===nk(supOpen));
  if(!s)return `<div class="card">${L('Supplier not found','সাপ্লায়ার পাওয়া যায়নি')}</div>`;
  const R=(a,b)=>`<div class="row"><span style="color:var(--muted)">${a}</span><b>${b}</b></div>`;
- return `<div class="card"><h3 class="sh3" style="text-align:center;margin:0 0 6px">${L('Supplier Profile','সাপ্লায়ার প্রোফাইল')}</h3>`+R(L('Name','নাম'),esc(s.n))+R(L('Mobile','মোবাইল'),s.m?esc(s.m):'—')+R(L('Address','ঠিকানা'),s.a?esc(s.a):'—')+supCall(s)+`</div>`+supAddStock()+supSummary(s)+supPays(s)+supBuys(s)+supRets(s)+supProds(s)+profBtns('sup')}
+ return `<div class="card"><h3 class="sh3" style="text-align:center;margin:0 0 6px">${L('Supplier Profile','সাপ্লায়ার প্রোফাইল')}</h3>`+R(L('Name','নাম'),esc(s.n))+R(L('Mobile','মোবাইল'),s.m?esc(s.m):'—')+R(L('Address','ঠিকানা'),s.a?esc(s.a):'—')+supCall(s)+`</div>`+supAddStock()+supSummary(s)+supBuys(s)+supPays(s)+supRets(s)+supProds(s)+profBtns('sup')}
 /* Supplier profile step 6: per-product account */
 function supProds(s){const E=[];
- db.products.forEach(p=>{const L0=(p.lots||[]).filter(l=>l.src==='s'&&nk(l.sup)===nk(s.n));if(!L0.length)return;
-  const b=sum(L0.filter(l=>!l.ret),l=>Math.abs(+l.q||0)),r=sum(L0.filter(l=>l.ret),l=>Math.abs(+l.q||0)),amt=sum(L0.filter(l=>!l.ret),l=>Math.abs(+l.q||0)*(+l.buy||0));
-  E.push({pn:(p.cat?p.cat+' · ':'')+p.name,b,r,amt,st:tot(p)})});
+ db.products.forEach(p=>{const L0=(p.lots||[]).filter(l=>l.src==='s'&&nk(l.sup)===nk(s.n)&&!l.ret);if(!L0.length)return;
+  const b=sum(L0,l=>Math.max(0,+l.q||0)),r=sum((db.pret||[]).filter(x=>String(x.pid)===String(p.id)&&nk(x.sup)===nk(s.n)),x=>+x.q||0),amt=sum(L0,l=>Math.max(0,+l.q||0)*(+l.buy||0));
+  const st=sum(L0,l=>sum(lotLeft(l),z=>+z.q||0));
+  // Net sold quantity from this supplier's exact FIFO lot allocations (less customer returns).
+  const belongs=a=>String(a.pid)===String(p.id)&&a.src==='s'&&nk(a.sup)===nk(s.n);
+  const sold=sum((db.sales||[]).filter(x=>!x.order),bill=>sum(itemsOf(bill),it=>sum((it.lotAlloc||[]).filter(belongs),a=>+a.q||0)));
+  const soldBack=sum((db.sret||[]),ret=>sum(ret.items||[],it=>sum((it.lotAlloc||[]).filter(belongs),a=>+a.q||0)));
+  const soldNet=Math.max(0,sold-soldBack);
+  E.push({pn:(p.cat?p.cat+' · ':'')+p.name,b,r,amt,st,sold:soldNet})});
  const h=`<h3 class="sh3">${L('Product-wise account','প্রোডাক্ট অনুযায়ী হিসাব')} (${E.length})</h3>`;
  if(!E.length)return h+`<div class="card">${L('No product from this supplier yet.','এই সাপ্লায়ার থেকে এখনো কোনো প্রোডাক্ট কেনা হয়নি।')}</div>`;
  const R=(a,b,c)=>`<div class="row"><span style="color:var(--muted)">${a}</span><b${c?` class="${c}"`:''}>${b}</b></div>`;
@@ -4517,7 +4559,9 @@ function supProds(s){const E=[];
   +R(L('Taken from supplier','সাপ্লায়ার থেকে নিয়েছি'),e.b+' '+L('pcs','পিছ')+' · '+money(e.amt))
   +R(L('Returned','ফেরত'),e.r+' '+L('pcs','পিছ'))
   +R(L('Net from supplier','সাপ্লায়ার থেকে নেট'),(e.b-e.r)+' '+L('pcs','পিছ'))
+  +R(L('Sold','বিক্রি হয়েছে'),e.sold+' '+L('pcs','পিছ'))
   +R(L('In stock now','এখন স্টকে আছে'),e.st+' '+L('pcs','পিছ'))+`</div>`).join('')}
+
 /* Supplier profile step 4: purchase-return list */
 function supRets(s){const dt=t=>new Date(t).toLocaleDateString('en-GB');
  const E=(db.pret||[]).filter(x=>nk(x.sup)===nk(s.n)).slice().sort((x,y)=>(y.ts||0)-(x.ts||0));
@@ -4526,12 +4570,12 @@ function supRets(s){const dt=t=>new Date(t).toLocaleDateString('en-GB');
  return h+E.map(e=>{const v=(e.items||[]).filter(i=>i&&(+i.q||0)>0).map(i=>[i.c,i.s].filter(Boolean).join(' / ')+' × '+(+i.q||0)).join(', ');
   return `<div class="card"><div class="row" style="border:0;padding:0"><b>${esc(e.pn||'—')}</b><b>${money(+e.amt||0)}</b></div>`
   +`<div style="color:var(--muted)">${dt(e.ts)} · ${+e.q||0} ${L('pcs','পিছ')} × ${money(+e.rate||0)}${e.by?' · '+esc(e.by):''}</div>`
-  +(v?`<div style="color:var(--muted)">${esc(v)}</div>`:'')+(e.note?`<div style="color:var(--muted)">${L('Note','নোট')}: ${esc(e.note)}</div>`:'')+`</div>`}).join('')
-}
+  +(v?`<div style="color:var(--muted)">${esc(v)}</div>`:'')+(e.note?`<div style="color:var(--muted)">${L('Note','নোট')}: ${esc(e.note)}</div>`:'')+`<div class="row" style="margin-top:8px"><button class="btn ghost" style="margin:0;flex:1" onclick="prReturnAsk('${String(e.id).replace(/'/g,"\\'")}','edit')">✎ ${L('Edit','এডিট')}</button><button class="btn danger" style="margin:0;flex:1" onclick="prReturnAsk('${String(e.id).replace(/'/g,"\\'")}','delete')">${L('Delete','ডিলিট')}</button></div></div>`}).join('')
+  +`<div class="kp"><div style="grid-column:1/-1"><b>${money(sum(E,e=>+e.amt||0))}</b><span>${L('Total returned','মোট পন্য ফেরত')}</span></div></div>`}
 /* Supplier profile step 3: payments list */
 function supPays(s){const dt=t=>new Date(t).toLocaleDateString('en-GB');
  const E=(db.spay||[]).filter(x=>nk(x.sup)===nk(s.n)).slice().sort((x,y)=>(y.ts||0)-(x.ts||0));
- const h=`<h3 class="sh3">${L('Payments','পেমেন্টের তালিকা')} (${E.length})</h3><button class="btn primary supPayBtn" style="margin:0 0 10px;width:100%;font-weight:800" onclick="supPayOpen()">＋ ${L('Add Payment','পেমেন্ট যোগ করুন')}</button>`;
+ const h=`<h3 class="sh3">${L('Payments','পেমেন্টের তালিকা')} (${E.length})</h3>`;
  if(!E.length)return h+`<div class="card">${L('No payment to this supplier yet.','এই সাপ্লায়ারকে এখনো কোনো পেমেন্ট দেওয়া হয়নি।')}</div>`;
  return h+E.map(e=>{const parts=['cash','sebaka','split'].includes(e.pay)?MP(e.pay,e.amt,e.split):[],method=parts.length?parts.map(p=>L(p.m==='cash'?'Cash':'Sebaka',p.m==='cash'?'ক্যাশ':'সেবাকা')+' '+money(p.a)).join(' · '):L('Payment method not recorded','পেমেন্টের মাধ্যম রেকর্ড নেই');return `<div class="card"><div class="row" style="border:0;padding:0"><b>${dt(e.ts)}</b><b>${money(+e.amt||0)}</b></div><div style="font-size:14px;color:var(--muted);margin-top:4px">${method}</div>`
   +((e.note||e.by)?`<div style="color:var(--muted)">${e.note?esc(e.note):''}${e.note&&e.by?' · ':''}${e.by?esc(e.by):''}</div>`:'')+`</div>`}).join('')}
@@ -4558,7 +4602,8 @@ function supSummary(s){const a=supAcc().find(x=>nk(x.n)===nk(s.n))||{b:0,r:0,p:0
   +bx(a.b,L('Total bought','মোট কেনা'))+bx(a.p,L('Total paid','মোট পেমেন্ট দিয়েছি'))
   +bx(a.r,L('Total returned','মোট পন্য ফেরত'))
   +bx(Math.abs(a.left),a.left>0?L('Due (supplier gets)','বাকি (সাপ্লায়ার পাবে)'):(a.left<0?L('Advance (we get back)','অগ্রিম (আমরা পাবো)'):L('Due','বাকি')),a.left>0?'low':'')
-  +`</div></div>`}
+  +`</div></div>`
+  +`<button class="btn primary supPayBtn" style="margin-top:10px;width:100%;font-weight:800" onclick="supPayOpen()">＋ ${L('Pay Supplier','সাপ্লায়ারকে পেমেন্ট')}</button>`}
 function supPayOpen(msg=''){
  const s=supAll().find(x=>nk(x.n)===nk(supOpen));if(!s)return;
  const a=supAcc().find(x=>nk(x.n)===nk(s.n))||{left:0};
@@ -4603,7 +4648,7 @@ const supTile=(h,ic,t)=>'<button class="tile" onclick="location.hash=\''+h+'\'">
 function vSup(){return supOpen?vSupProfile():vSupList()}
 /* ---------- Purchase Return (পন্য ফেরত) ---------- */
 let PRS={sup:'',pid:'',q:{},rate:'',note:''};
-function prAvail(p,sup){return sum((p.lots||[]).filter(l=>l.src==='s'&&nk(l.sup)===nk(sup)),l=>+l.q||0)}
+function prAvail(p,sup){return sum((p.lots||[]).filter(l=>l.src==='s'&&!l.ret&&nk(l.sup)===nk(sup)),l=>sum(lotLeft(l),z=>+z.q||0))}
 function prProds(sup){return db.products.filter(p=>tot(p)>0&&prAvail(p,sup)>0)}
 function prSups(){const n=[...new Set(db.products.flatMap(p=>(p.lots||[]).filter(l=>l.src==='s'&&l.sup).map(l=>l.sup)))];return n.filter(x=>prProds(x).length)}
 function prSup(v){PRS.sup=v;PRS.pid='';PRS.q={};PRS.rate='';shopRender()}
@@ -4619,17 +4664,70 @@ function prSave(){
  if(!rows.length)return say(L('Enter return quantity','ফেরতের পরিমাণ লিখুন'));
  const bad=rows.find(x=>x.q>x.v.q);
  if(bad)return say((bad.v.c||'')+' '+(bad.v.s||'')+': '+L('more than stock','স্টকের চেয়ে বেশি'));
+ const wrongSupplier=rows.find(x=>x.q>prSupplierVariantAvailable(p,PRS.sup,x.v.c,x.v.s));
+ if(wrongSupplier)return say((wrongSupplier.v.c||'')+' '+(wrongSupplier.v.s||'')+': '+L('This variant was not bought from the selected supplier or its available quantity is insufficient.','এই কালার/সাইজ নির্বাচিত সাপ্লায়ারের কাছ থেকে কেনা হয়নি অথবা অবশিষ্ট পরিমাণ যথেষ্ট নয়।'));
  const q=sum(rows,x=>x.q);
  if(q>prAvail(p,PRS.sup))return say(L('More than bought from this supplier','এই সাপ্লায়ার থেকে কেনার চেয়ে বেশি'));
  const rate=PRS.rate===''?(+p.buy||0):r2(+PRS.rate||0);
  if(!(rate>0))return say(L('Enter return rate','ফেরতের দাম লিখুন'));
  const now=Date.now(),amt=r2(q*rate);
- rows.forEach(x=>{x.v.q-=x.q});
- (p.lots=p.lots||[]).push({ts:now,src:'s',sup:PRS.sup,q:-q,buy:rate,sell:p.sell,ret:1});
+ const retAlloc=[];rows.forEach(x=>{x.v.q-=x.q;retAlloc.push(...lotTake(p,x.v.c,x.v.s,x.q,PRS.sup))});
+ (p.lots=p.lots||[]).push({ts:now,src:'s',sup:PRS.sup,q:-q,buy:rate,sell:p.sell,ret:1,cols:[]});
  db.pret=db.pret||[];
- db.pret.push({id:now,ts:now,by:meName(),sup:PRS.sup,pid:p.id,pn:(p.cat?p.cat+' · ':'')+p.name,items:rows.map(x=>({c:x.v.c,s:x.v.s,q:x.q})),q,rate,amt,note:PRS.note||''});
+ db.pret.push({id:now,ts:now,by:meName(),sup:PRS.sup,pid:p.id,pn:(p.cat?p.cat+' · ':'')+p.name,items:rows.map(x=>({c:x.v.c,s:x.v.s,q:x.q})),lotAlloc:retAlloc,q,rate,amt,note:PRS.note||''});
  PRS={sup:PRS.sup,pid:'',q:{},rate:'',note:''};
  sv();say(L('Purchase return saved','পন্য ফেরত সেভ হয়েছে'));shopRender()}
+/* Purchase Return maintenance: reverse/apply stock and supplier-ledger effects together. */
+function prMutateRows(p,items,dir){
+ for(const it of items||[]){const v=p.v.find(x=>String(x.c||'')===String(it.c||'')&&String(x.s||'')===String(it.s||''));if(!v)return false;
+  if(dir<0&&(+v.q||0)<(+it.q||0))return false;
+ }
+ for(const it of items||[]){const v=p.v.find(x=>String(x.c||'')===String(it.c||'')&&String(x.s||'')===String(it.s||''));v.q=Math.max(0,(+v.q||0)+dir*(+it.q||0));}
+ return true;
+}
+function prReturnLot(r){
+ const p=db.products.find(x=>String(x.id)===String(r.pid));if(!p)return null;
+ const lots=(p.lots||[]).filter(l=>l.ret&&l.src==='s'&&nk(l.sup)===nk(r.sup));
+ let l=lots.find(x=>String(x.ts)===String(r.id));
+ if(!l){
+  const q=Math.abs(+r.q||0),rate=+r.rate||0,day=dkey(r.ts||r.id);
+  const legacy=lots.filter(x=>Math.abs(+x.q||0)===q&&Math.abs((+x.buy||0)-rate)<0.000001&&dkey(x.ts)===day);
+  if(legacy.length===1)l=legacy[0];
+ }
+ return l?{p,l}:null
+}
+// Supplier-specific variant quantities, derived from the original purchase lots and returns.
+function prSupplierVariantBought(p,sup,c,s){return sum((p.lots||[]).filter(l=>!l.ret&&l.src==='s'&&nk(l.sup)===nk(sup)),l=>sum(l.cols||[],col=>String(col.c||'')===String(c||'')?(+((col.z||{})[s])||0):0))}
+function prSupplierVariantReturned(p,sup,c,s,excludeId){return sum((db.pret||[]).filter(r=>String(r.pid)===String(p.id)&&nk(r.sup)===nk(sup)&&String(r.id)!==String(excludeId||'')),r=>sum(r.items||[],it=>String(it.c||'')===String(c||'')&&String(it.s||'')===String(s||'')?(+it.q||0):0))}
+function prSupplierVariantAvailable(p,sup,c,s,excludeId){const left=sum((p.lots||[]).filter(l=>l.src==='s'&&!l.ret&&nk(l.sup)===nk(sup)),l=>lotQty(l,c,s));const restore=sum((db.pret||[]).filter(r=>String(r.pid)===String(p.id)&&nk(r.sup)===nk(sup)&&String(r.id)===String(excludeId||'')),r=>sum((r.lotAlloc||[]).filter(a=>String(a.c)===String(c)&&String(a.s)===String(s)),a=>+a.q||0));return Math.max(0,left+restore)}
+function prReturnAsk(id,kind,msg=''){
+ const r=(db.pret||[]).find(x=>String(x.id)===String(id));if(!r)return;const x=prReturnLot(r);if(!x)return say(L('Return stock record not found; this entry cannot be changed safely.','ফেরতের স্টক রেকর্ড পাওয়া যায়নি; নিরাপদে পরিবর্তন করা যাচ্ছে না।'));
+ const p=x.p,items=(r.items||[]).filter(i=>(+i.q||0)>0);
+ if(!items.length||items.some(i=>!p.v.some(v=>String(v.c||'')===String(i.c||'')&&String(v.s||'')===String(i.s||''))))return say(L('Variant details are incomplete; this return cannot be changed safely.','কালার-সাইজের তথ্য অসম্পূর্ণ; নিরাপদে এই ফেরত পরিবর্তন করা যাচ্ছে না।'));
+ if(items.some(i=>{const v=p.v.find(v=>String(v.c||'')===String(i.c||'')&&String(v.s||'')===String(i.s||''));return (+v.q||0)<(+i.q||0)}))return say(L('Some returned pieces are no longer in stock, so this return cannot be changed.','ফেরত দেওয়া কিছু পিস এখন আর স্টকে নেই, তাই এই রিটার্ন পরিবর্তন করা যাবে না।'));
+ if(kind==='delete'){
+  $('mdl').innerHTML=`<div class="mb"><div class="fp">${LOCK}</div><h3>${L('Delete this purchase return?','এই পারচেজ রিটার্ন ডিলিট করবেন?')}</h3><p>${esc(r.pn||'')} · ${money(+r.amt||0)}<br>${L('Returned pieces will be added back to stock and the supplier account will be recalculated.','ফেরত দেওয়া পণ্য স্টকে যোগ হবে এবং সাপ্লায়ারের হিসাব পুনরায় গণনা হবে।')}</p>${msg?`<p class="low">${msg}</p>`:''}<input id="d_c" type="password" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="${L('Enter reset PIN','রিসেট পিন দিন')}" style="text-align:center;letter-spacing:.35em;font-size:20px" onkeydown="if(event.key==='Enter')prReturnDoDel('${String(id).replace(/'/g,"\'")}')"><button class="btn danger" onclick="prReturnDoDel('${String(id).replace(/'/g,"\'")}')">${L('Delete','ডিলিট')}</button><button class="btn ghost" onclick="closeM()">${L('Cancel','বাতিল')}</button></div>`;
+ }else{
+  const editVariants=p.v.map(v=>({c:v.c||'',s:v.s||'',bought:prSupplierVariantBought(p,r.sup,v.c,v.s),available:prSupplierVariantAvailable(p,r.sup,v.c,v.s,r.id)})).filter(v=>v.bought>0||items.some(it=>String(it.c||'')===String(v.c)&&String(it.s||'')===String(v.s)));
+  const fields=editVariants.map((v,i)=>{const it=items.find(it=>String(it.c||'')===String(v.c)&&String(it.s||'')===String(v.s));return `<label style="display:block;margin:9px 0;text-align:left">${esc(v.c||'')} ${esc(v.s||'')}<small class="low" style="display:block">${L('Available from this supplier','এই সাপ্লায়ারের কাছে অবশিষ্ট')}: ${v.available+(it?(+it.q||0):0)}</small><input id="pr_e_q${i}" data-color="${esc(v.c)}" data-size="${esc(v.s)}" type="number" min="0" max="${v.available+(it?(+it.q||0):0)}" step="1" inputmode="numeric" value="${it?(+it.q||0):0}" style="width:100%"></label>`}).join('');
+  $('mdl').innerHTML=`<div class="mb" style="max-height:85dvh;overflow:auto"><h3>${L('Edit purchase return','পারচেজ রিটার্ন এডিট')}</h3><p>${esc(r.pn||'')} · ${esc(r.sup||'')}</p>${fields}<label style="display:block;margin:9px 0;text-align:left">${L('Return rate (per piece)','ফেরতের দাম (প্রতি পিস)')}<input id="pr_e_rate" type="number" min="0.01" step="0.01" value="${+r.rate||0}" style="width:100%"></label><label style="display:block;margin:9px 0;text-align:left">${L('Note','নোট')}<input id="pr_e_note" value="${esc(r.note||'')}" style="width:100%"></label><p class="low">${L('A reset PIN is required to save changes.','পরিবর্তন সেভ করতে রিসেট পিন লাগবে।')}</p><input id="d_c" type="password" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="${L('Enter reset PIN','রিসেট পিন দিন')}" style="text-align:center;letter-spacing:.35em;font-size:20px"><button class="btn" onclick="prReturnDoEdit('${String(id).replace(/'/g,"\'")}')">${L('Save changes','পরিবর্তন সেভ করুন')}</button><button class="btn ghost" onclick="closeM()">${L('Cancel','বাতিল')}</button></div>`;
+ }
+ $('mdl').classList.add('on');setTimeout(()=>{try{$('d_c').focus()}catch(e){}},60)
+}
+function prReturnDoDel(id){if(V('d_c')!==RPIN)return prReturnAsk(id,'delete',L('Wrong PIN','ভুল পিন'));const r=(db.pret||[]).find(x=>String(x.id)===String(id)),x=r&&prReturnLot(r);if(!r||!x)return;
+ if(!prMutateRows(x.p,r.items,1))return prReturnAsk(id,'delete',L('Could not safely restore returned stock.','ফেরত পণ্য নিরাপদে স্টকে ফেরানো যায়নি।'));
+ lotAdjustAlloc(r.lotAlloc,1);x.p.lots=x.p.lots.filter(l=>l!==x.l);db.pret=db.pret.filter(y=>String(y.id)!==String(id));lotPrice(x.p);sv();closeM();say(L('Purchase return deleted','পারচেজ রিটার্ন ডিলিট হয়েছে'));shopRender()}
+function prReturnDoEdit(id){if(V('d_c')!==RPIN)return prReturnAsk(id,'edit',L('Wrong PIN','ভুল পিন'));const r=(db.pret||[]).find(x=>String(x.id)===String(id)),x=r&&prReturnLot(r);if(!r||!x)return;const p=x.p,old=(r.items||[]).map(i=>({...i}));
+ if(old.some(i=>!p.v.some(v=>String(v.c||'')===String(i.c||'')&&String(v.s||'')===String(i.s||''))))return say(L('Variant details are incomplete.','কালার-সাইজের তথ্য অসম্পূর্ণ।'));
+ const inputs=[...document.querySelectorAll('[id^="pr_e_q"]')],rows=inputs.map(el=>({c:el.dataset.color||'',s:el.dataset.size||'',q:Math.floor(+el.value||0)})).filter(it=>it.q>0),rate=r2(N('pr_e_rate')),q=sum(rows,z=>z.q);if(!(q>0)||!(rate>0))return say(L('Enter valid quantity and rate','সঠিক পরিমাণ ও দাম লিখুন'));
+ if(!prMutateRows(p,old,1))return say(L('Could not safely restore the previous return stock.','আগের ফেরতের স্টক নিরাপদে ফিরিয়ে আনা যায়নি।'));
+ const bad=rows.find(it=>{const v=p.v.find(v=>String(v.c||'')===String(it.c||'')&&String(v.s||'')===String(it.s||''));const supplierQty=prSupplierVariantAvailable(p,r.sup,it.c,it.s,r.id);return !v||it.q>supplierQty||it.q>(+v.q||0)});
+ const available=prAvail(p,r.sup)+sum(old,z=>z.q);
+ if(bad||q>available){prMutateRows(p,old,-1);return say(L('New return quantity exceeds available stock from this supplier.','নতুন ফেরতের পরিমাণ এই সাপ্লায়ারের অবশিষ্ট স্টকের চেয়ে বেশি।'))}
+ if(!prMutateRows(p,rows,-1)){prMutateRows(p,old,-1);return say(L('Could not apply the edited return.','এডিট করা ফেরত প্রয়োগ করা যায়নি।'))}
+ lotAdjustAlloc(r.lotAlloc,1);const newAlloc=[];rows.forEach(it=>newAlloc.push(...lotTake(p,it.c,it.s,it.q,r.sup)));
+ const now=Date.now();Object.assign(r,{items:rows.map(({c,s,q})=>({c,s,q})).filter(i=>i.q>0),lotAlloc:newAlloc,q,rate,amt:r2(q*rate),note:V('pr_e_note'),editedAt:now,editedBy:meName()});
+ Object.assign(x.l,{q:-q,buy:rate,cols:[]});sv();closeM();say(L('Purchase return updated','পারচেজ রিটার্ন আপডেট হয়েছে'));shopRender()}
 function vPret(){
  const S=prSups(),H=(db.pret||[]).slice().sort((a,b)=>b.ts-a.ts);
  if(PRS.sup&&!S.some(x=>nk(x)===nk(PRS.sup))){PRS.sup='';PRS.pid='';PRS.q={}}
@@ -4643,7 +4741,7 @@ function vPret(){
   +`</div>`;
   if(p){
    h+=`<div style="margin-top:10px;font-weight:700">${L('Return quantity','ফেরতের পরিমাণ')}</div>`
-   +p.v.map((v,i)=>v.q>0?`<div class="row"><span>${esc(v.c||'')} ${esc(v.s||'')}<div style="font-size:15px;color:var(--muted)">${L('In stock','স্টকে আছে')}: ${v.q}</div></span><input type="number" inputmode="numeric" min="0" max="${v.q}" placeholder="0" value="${esc(PRS.q[i]||'')}" style="width:90px" oninput="PRS.q[${i}]=this.value;prUpd()"></div>`:'').join('')
+   +p.v.map((v,i)=>{const supplierAvailable=prSupplierVariantAvailable(p,PRS.sup,v.c,v.s),max=Math.min(+v.q||0,supplierAvailable);return max>0?`<div class="row"><span>${esc(v.c||'')} ${esc(v.s||'')}<div style="font-size:15px;color:var(--muted)">${L('Available from this supplier','এই সাপ্লায়ারের কাছে অবশিষ্ট')}: ${max}</div></span><input type="number" inputmode="numeric" min="0" max="${max}" placeholder="0" value="${esc(PRS.q[i]||'')}" style="width:90px" oninput="PRS.q[${i}]=this.value;prUpd()"></div>`:''}).join('')
    +`<div class="fm" style="margin-top:10px">`
    +F(L('Return rate (per piece)','ফেরতের দাম (প্রতি পিছ)'),`<input type="number" inputmode="decimal" min="0" placeholder="${esc(p.buy||0)}" value="${esc(PRS.rate)}" oninput="PRS.rate=this.value;prUpd()">`)
    +F(L('Note','নোট'),`<input type="text" value="${esc(PRS.note)}" oninput="PRS.note=this.value">`)
@@ -4653,7 +4751,7 @@ function vPret(){
   h+=`</div>`;
  }
  h+=`<div class="card"><div style="color:var(--muted)">${L('To take another product instead: save the return first, then add the new product in Add to Stock with the same supplier. The supplier account will adjust automatically.','বদলে অন্য প্রোডাক্ট নিলে: আগে ফেরত সেভ করুন, তারপর একই সাপ্লায়ার দিয়ে অ্যাড টু স্টকে নতুন প্রোডাক্ট যোগ করুন। সাপ্লায়ারের হিসাব নিজে থেকেই মিলে যাবে।')}</div><button class="btn" style="margin-top:8px" onclick="location.hash='shop-stock~+add'">${L('Add to Stock','অ্যাড টু স্টক')}</button></div>`;
- if(H.length)h+=`<h3 class="sh3">${L('Returns','ফেরতের তালিকা')}</h3><div class="card">`+H.slice(0,30).map(x=>`<div class="row"><span>${esc(x.sup)} · ${esc(x.pn)}<div style="font-size:15px;color:var(--muted)">${rpDay(x.ts)} · ${x.q} ${L('pcs','পিছ')} × ${num(x.rate)}${x.note?' · '+esc(x.note):''}</div></span><b>${money(x.amt)}</b></div>`).join('')+'</div>';
+ if(H.length)h+=`<h3 class="sh3">${L('Returns','ফেরতের তালিকা')}</h3><div class="card">`+H.slice(0,30).map(x=>`<div style="padding:8px 0;border-bottom:1px solid var(--line)"><div class="row"><span>${esc(x.sup)} · ${esc(x.pn)}<div style="font-size:15px;color:var(--muted)">${rpDay(x.ts)} · ${x.q} ${L('pcs','পিছ')} × ${num(x.rate)}${x.note?' · '+esc(x.note):''}</div></span><b>${money(x.amt)}</b></div><div class="row" style="margin-top:8px"><button class="btn ghost" style="margin:0;flex:1" onclick="prReturnAsk('${String(x.id).replace(/'/g,"\\'")}','edit')">✎ ${L('Edit','এডিট')}</button><button class="btn danger" style="margin:0;flex:1" onclick="prReturnAsk('${String(x.id).replace(/'/g,"\\'")}','delete')">${L('Delete','ডিলিট')}</button></div></div>`).join('')+'</div>';
  setTimeout(prUpd,0);
  return h}
 /* ---------- Sales Return (বিক্রিয় ফেরত) ---------- */
@@ -4690,11 +4788,11 @@ function srSave(){
  if(c.amt>c.val+0.005)return say(L('Refund is more than the value of the returned items','ফেরতের টাকা পণ্যের মূল্যের চেয়ে বেশি'));
  const b=c.b,now=Date.now(),allocs=[];
  if(c.credit>0){let rest=c.credit;c.cu.bills.slice().sort((x,y)=>x.ts-y.ts).forEach(x=>{if(rest<=0)return;const t=Math.min(rest,dueLeft(x));if(t>0){allocs.push({sid:x.id,a:r2(t)});rest=r2(rest-t)}})}
- c.rows.forEach(x=>{const it=x.i;if(it.pid==null)return;const p=db.products.find(y=>y.id===it.pid);if(!p)return;const v=p.v.find(y=>y.s===it.s&&y.c===it.c);if(v)v.q+=x.q;else p.v.push({s:it.s,c:it.c,q:x.q})});
+ const returnItems=c.rows.map(x=>{const it=x.i;if(it.pid==null)return {ix:x.ix,pid:null,pn:it.pn,cat:it.cat||'',s:it.s||'',c:it.c||'',q:x.q,amt:x.amt};const p=db.products.find(y=>y.id===it.pid);if(!p)return null;const v=p.v.find(y=>y.s===it.s&&y.c===it.c);if(v)v.q+=x.q;else p.v.push({s:it.s,c:it.c,q:x.q});const prev=sum((db.sret||[]).filter(r=>r.sid===b.id),r=>sum((r.items||[]).filter(z=>z.ix===x.ix),z=>+z.q||0));const alloc=lotAllocForReturn({...it,_ix:x.ix},x.q);lotAdjustAlloc(alloc,1);return {ix:x.ix,pid:it.pid,pn:it.pn,cat:it.cat||'',s:it.s||'',c:it.c||'',q:x.q,amt:x.amt,lotAlloc:alloc}}).filter(Boolean);
  const cost=r2(sum(c.rows,x=>x.i.q>0&&x.i.cost!=null?x.i.cost/x.i.q*x.q:0));
  db.sret=db.sret||[];
  db.sret.push({id:now,ts:now,by:meName(),sid:b.id,sn:saleNo(b),sdt:rpDay(b.ts),memo:b.memo||'',cn:b.cn||'',cp:b.cp||'',k:srKey(b),
-  items:c.rows.map(x=>({ix:x.ix,pid:x.i.pid==null?null:x.i.pid,pn:x.i.pn,cat:x.i.cat||'',s:x.i.s||'',c:x.i.c||'',q:x.q,amt:x.amt})),
+  items:returnItems,
   q:c.q,total:c.amt,cost,mode:c.credit>0?'due':'cash',credit:c.credit,cashOut:c.cash,allocs});
  SRS={q:SRS.q,d:SRS.d,sid:null,qty:{},amt:'',mode:'cash'};
  sv();say(L('Sales return saved','বিক্রিয় ফেরত সেভ হয়েছে'));shopRender()}
@@ -4707,6 +4805,7 @@ function srDoDel(id){
  const fx=r.items.map(i=>{if(i.pid==null)return null;const p=db.products.find(y=>y.id===i.pid),v=p&&p.v.find(y=>y.s===i.s&&y.c===i.c);return {v,q:i.q}}).filter(Boolean);
  if(fx.some(x=>!x.v||x.v.q<x.q)){srAskDel(id,L('Stock is already sold, cannot undo','এই পণ্য আবার বিক্রি হয়ে গেছে, ফেরত বাতিল করা যাবে না'));return}
  fx.forEach(x=>{x.v.q-=x.q});
+ (r.items||[]).forEach(i=>{if(i.lotAlloc)lotAdjustAlloc(i.lotAlloc,-1)});
  db.sret=db.sret.filter(x=>x.id!==id);sv();closeM();say(L('Return deleted','ফেরত ডিলিট হয়েছে'));shopRender()}
 function vSret(){
  let h='';
