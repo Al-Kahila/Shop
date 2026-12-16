@@ -4715,11 +4715,12 @@ function prReturnAsk(id,kind,msg=''){
  $('mdl').classList.add('on');setTimeout(()=>{try{$('d_c').focus()}catch(e){}},60)
 }
 function prReturnDoDel(id){if(V('d_c')!==RPIN)return prReturnAsk(id,'delete',L('Wrong PIN','ভুল পিন'));const r=(db.pret||[]).find(x=>String(x.id)===String(id)),x=r&&prReturnLot(r);if(!r||!x)return;
- if(!prMutateRows(x.p,r.items,1))return prReturnAsk(id,'delete',L('Could not safely restore returned stock.','ফেরত পণ্য নিরাপদে স্টকে ফেরানো যায়নি।'));
+ if(!prMutateRows(x.p,r.items,1))return say(L('Could not restore returned pieces safely.','ফেরত পণ্য নিরাপদে স্টকে যোগ করা যায়নি।'));
  lotAdjustAlloc(r.lotAlloc,1);x.p.lots=x.p.lots.filter(l=>l!==x.l);db.pret=db.pret.filter(y=>String(y.id)!==String(id));lotPrice(x.p);sv();closeM();say(L('Purchase return deleted','পারচেজ রিটার্ন ডিলিট হয়েছে'));shopRender()}
 function prReturnDoEdit(id){if(V('d_c')!==RPIN)return prReturnAsk(id,'edit',L('Wrong PIN','ভুল পিন'));const r=(db.pret||[]).find(x=>String(x.id)===String(id)),x=r&&prReturnLot(r);if(!r||!x)return;const p=x.p,old=(r.items||[]).map(i=>({...i}));
  if(old.some(i=>!p.v.some(v=>String(v.c||'')===String(i.c||'')&&String(v.s||'')===String(i.s||''))))return say(L('Variant details are incomplete.','কালার-সাইজের তথ্য অসম্পূর্ণ।'));
  const inputs=[...document.querySelectorAll('[id^="pr_e_q"]')],rows=inputs.map(el=>({c:el.dataset.color||'',s:el.dataset.size||'',q:Math.floor(+el.value||0)})).filter(it=>it.q>0),rate=r2(N('pr_e_rate')),q=sum(rows,z=>z.q);if(!(q>0)||!(rate>0))return say(L('Enter valid quantity and rate','সঠিক পরিমাণ ও দাম লিখুন'));
+ // Reverse the old purchase return first: restore its variant quantities before validating the replacement.
  if(!prMutateRows(p,old,1))return say(L('Could not safely restore the previous return stock.','আগের ফেরতের স্টক নিরাপদে ফিরিয়ে আনা যায়নি।'));
  const bad=rows.find(it=>{const v=p.v.find(v=>String(v.c||'')===String(it.c||'')&&String(v.s||'')===String(it.s||''));const supplierQty=prSupplierVariantAvailable(p,r.sup,it.c,it.s,r.id);return !v||it.q>supplierQty||it.q>(+v.q||0)});
  const available=prAvail(p,r.sup)+sum(old,z=>z.q);
@@ -4804,6 +4805,8 @@ function srDoDel(id){
  const r=(db.sret||[]).find(x=>x.id===id);if(!r)return;
  const fx=r.items.map(i=>{if(i.pid==null)return null;const p=db.products.find(y=>y.id===i.pid),v=p&&p.v.find(y=>y.s===i.s&&y.c===i.c);return {v,q:i.q}}).filter(Boolean);
  if(fx.some(x=>!x.v||x.v.q<x.q)){srAskDel(id,L('Stock is already sold, cannot undo','এই পণ্য আবার বিক্রি হয়ে গেছে, ফেরত বাতিল করা যাবে না'));return}
+ const lotShort=(r.items||[]).some(i=>(i.lotAlloc||[]).some(a=>{if(a.untracked)return false;const p=db.products.find(y=>String(y.id)===String(a.pid));const l=p&&(p.lots||[]).find((x,ix)=>lotKey(x,ix)===a.lid)||(p.lots||[]).find(x=>String(x.ts||'')===String(a.ts||'')&&String(x.sup||'')===String(a.sup||'')&&x.src===a.src);return !l||lotQty(l,a.c,a.s)<(+a.q||0)}));
+ if(lotShort){srAskDel(id,L('Returned stock from its original supplier lot has already been sold or used, so this return cannot be deleted.','ফেরত আসা পণ্যটি তার মূল সাপ্লায়ারের লট থেকে আবার বিক্রি বা ব্যবহার হয়ে গেছে, তাই এই ফেরত ডিলিট করা যাবে না।'));return}
  fx.forEach(x=>{x.v.q-=x.q});
  (r.items||[]).forEach(i=>{if(i.lotAlloc)lotAdjustAlloc(i.lotAlloc,-1)});
  db.sret=db.sret.filter(x=>x.id!==id);sv();closeM();say(L('Return deleted','ফেরত ডিলিট হয়েছে'));shopRender()}
@@ -4985,6 +4988,7 @@ const FBCFG={apiKey:'AIzaSyDPhKhIHUbVM2Vg-N9Zw15HJCbhKjVLQDo',authDomain:'al-kah
 let CLOUD=false;
 const CID=Math.random().toString(36).slice(2);
 let fbA=null,fbD=null,fbUser=null,fbRef=null,fbUnsub=null,pushT=null,cloudMsg='',pendingRemote=false,booted=false;
+let cloudRev=null,cloudDirty=false,cloudConflict=false,cloudWriting=false,cloudSeq=0,cloudRetryT=null;
 const gateShow=on=>$('gate').classList.toggle('on',on);
 const busyUI=()=>{const a=document.activeElement;return !!(a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName))||$('mdl').classList.contains('on')};
 function setCloudMsg(m){cloudMsg=m;const e=$('cl_m');if(e)e.textContent=m}
@@ -4999,28 +5003,53 @@ function cloudStart(){
  presStart();
  if(fbUnsub)fbUnsub();
  fbUnsub=fbRef.onSnapshot(s=>{
-  if(!s.exists){if(!s.metadata.hasPendingWrites)cloudPushNow();return}
+  if(!s.exists){cloudRev=0;if(!cloudDirty&&!s.metadata.hasPendingWrites)cloudPushNow();return}
   const d=s.data()||{};
-  if(s.metadata.hasPendingWrites||d.by===CID){setCloudMsg(L('Synced','সিঙ্ক হয়েছে')+' · '+tmf(d.ts||Date.now()));return}
+  if(s.metadata.hasPendingWrites||d.by===CID){cloudRev=Number.isFinite(+d.rev)?+d.rev:0;if(!cloudWriting){cloudDirty=false;cloudConflict=false}setCloudMsg(L('Synced','সিঙ্ক হয়েছে')+' · '+tmf(d.ts||Date.now()));return}
+  if(cloudDirty||cloudWriting){cloudConflict=true;setCloudMsg(L('Sync conflict: another device changed the data. Your local changes are protected. Choose which version to keep.','সিঙ্ক দ্বন্দ্ব: অন্য ডিভাইসে ডেটা পরিবর্তন হয়েছে। আপনার এই ফোনের পরিবর্তন সুরক্ষিত আছে। কোন সংস্করণ রাখবেন তা বেছে নিন।'));return}
   let o=null;try{o=JSON.parse(d.data)}catch(e){}
   if(!o||!Array.isArray(o.products)||!Array.isArray(o.sales)||!Array.isArray(o.exp))return;
-  if(db.demoDatasetVersion===DEMO_DATA_VERSION&&o.demoDatasetVersion!==DEMO_DATA_VERSION){booted=true;cloudPushNow();return}
+  if(db.demoDatasetVersion===DEMO_DATA_VERSION&&o.demoDatasetVersion!==DEMO_DATA_VERSION){cloudRev=Number.isFinite(+d.rev)?+d.rev:0;cloudDirty=true;cloudPushNow();return}
   if(!booted){try{localStorage.setItem(SK+'_prelocal',JSON.stringify(db))}catch(e){}}
-  booted=true;
+  booted=true;cloudRev=Number.isFinite(+d.rev)?+d.rev:0;
   db=Object.assign({products:[],sales:[],exp:[],cur:'SAR',shop:{name:'Al-Kahila Est.',phone:'',vat:''}},o);
   try{localStorage.setItem(SK,JSON.stringify(db))}catch(e){}
   setCloudMsg(L('Updated from cloud','ক্লাউড থেকে আপডেট')+' · '+tmf(d.ts||Date.now()));
   if(busyUI())pendingRemote=true;else shopRender()
  },e=>setCloudMsg('✖ '+(e&&e.code||'error')))}
-function cloudStop(){if(fbUnsub){fbUnsub();fbUnsub=null}presStop();fbRef=null;booted=false}
-function cloudPush(){if(!fbRef||!fbUser)return;clearTimeout(pushT);pushT=setTimeout(cloudPushNow,1500)}
+function cloudStop(){if(fbUnsub){fbUnsub();fbUnsub=null}clearTimeout(cloudRetryT);cloudRetryT=null;presStop();fbRef=null;booted=false;cloudRev=null;cloudDirty=false;cloudConflict=false;cloudWriting=false}
+function cloudPush(){if(!fbRef||!fbUser)return;cloudDirty=true;cloudSeq++;clearTimeout(pushT);pushT=setTimeout(cloudPushNow,1500)}
 function cloudPushNow(){
- if(!fbRef||!fbUser)return;
- const s=JSON.stringify(db);
- if(s.length>900000)say(L('Data is nearly at the cloud size limit','ডেটা ক্লাউডের সাইজ সীমার কাছে পৌঁছেছে'));
- fbRef.set({data:s,ts:Date.now(),by:CID,email:fbUser.email||''}).then(()=>{booted=true;setCloudMsg(L('Synced','সিঙ্ক হয়েছে')+' · '+tmf(Date.now()))}).catch(e=>setCloudMsg('✖ '+(e&&e.code||'error')+' — '+L('will retry on next change','পরের পরিবর্তনে আবার চেষ্টা হবে')))}
+ if(!fbRef||!fbUser||cloudConflict||cloudWriting)return;
+ clearTimeout(cloudRetryT);cloudRetryT=null;
+ if(typeof navigator!=='undefined'&&navigator.onLine===false){cloudDirty=true;setCloudMsg(L('Offline: changes are saved only on this phone until connection returns','অফলাইন: সংযোগ ফিরে না আসা পর্যন্ত পরিবর্তন শুধু এই ফোনে আছে'));return;}
+ const payload=JSON.stringify(db),expected=cloudRev,seq=cloudSeq;
+ if(payload.length>900000)say(L('Data is nearly at the cloud size limit','ডেটা ক্লাউডের সাইজ সীমার কাছে পৌঁছেছে'));
+ cloudWriting=true;
+ fbD.runTransaction(async tx=>{
+  const snap=await tx.get(fbRef);
+  const remote=snap.exists?(Number.isFinite(+((snap.data()||{}).rev))?+snap.data().rev:0):0;
+  const base=expected==null?0:expected;
+  if(remote!==base)throw new Error('ALK_SYNC_CONFLICT');
+  tx.set(fbRef,{data:payload,ts:Date.now(),by:CID,email:fbUser.email||'',rev:remote+1});
+ }).then(()=>{cloudRev=(expected==null?0:expected)+1;cloudDirty=seq!==cloudSeq;cloudConflict=false;setCloudMsg(L('Synced','সিঙ্ক হয়েছে')+' · '+tmf(Date.now()));if(cloudDirty){clearTimeout(pushT);pushT=setTimeout(cloudPushNow,100)}}).catch(e=>{
+  if(e&&e.message==='ALK_SYNC_CONFLICT'){cloudConflict=true;setCloudMsg(L('Sync conflict: another device changed the data. Your local changes are protected. Choose which version to keep.','সিঙ্ক দ্বন্দ্ব: অন্য ডিভাইসে ডেটা পরিবর্তন হয়েছে। আপনার এই ফোনের পরিবর্তন সুরক্ষিত আছে। কোন সংস্করণ রাখবেন তা বেছে নিন।'))}
+  else {
+   const ec=e&&e.code||'';setCloudMsg('✖ '+(ec||e&&e.message||'error')+' — '+L('will retry automatically if the connection returns','সংযোগ ফিরে এলে স্বয়ংক্রিয়ভাবে আবার চেষ্টা হবে'));
+   if(!['permission-denied','unauthenticated','invalid-argument','failed-precondition'].includes(ec)){
+    clearTimeout(cloudRetryT);cloudRetryT=setTimeout(()=>{cloudRetryT=null;if(fbRef&&fbUser&&cloudDirty&&!cloudConflict&&!cloudWriting)cloudPushNow()},5000);
+   }
+  }
+ }).finally(()=>{cloudWriting=false})}
+async function cloudReloadRemote(){
+ if(!fbRef)return;
+ try{const snap=await fbRef.get();if(!snap.exists){setCloudMsg(L('No cloud data found','ক্লাউডে ডেটা পাওয়া যায়নি'));return}
+  const d=snap.data()||{};const o=JSON.parse(d.data||'{}');if(!Array.isArray(o.products)||!Array.isArray(o.sales)||!Array.isArray(o.exp))throw new Error('Invalid cloud data');
+  db=Object.assign({products:[],sales:[],exp:[],cur:'SAR',shop:{name:'Al-Kahila Est.',phone:'',vat:''}},o);localStorage.setItem(SK,JSON.stringify(db));cloudRev=Number.isFinite(+d.rev)?+d.rev:0;cloudDirty=false;cloudConflict=false;booted=true;setCloudMsg(L('Loaded cloud version','ক্লাউডের সংস্করণ লোড হয়েছে'));shopRender()
+ }catch(e){setCloudMsg('✖ '+(e&&e.code||e&&e.message||'error'))}}
 addEventListener('focusout',()=>{if(pendingRemote)setTimeout(()=>{if(pendingRemote&&!busyUI()){pendingRemote=false;shopRender()}},400)});
-addEventListener('online',()=>{if(fbUser)cloudPushNow()});
+addEventListener('online',()=>{if(fbUser&&cloudDirty){clearTimeout(cloudRetryT);cloudRetryT=setTimeout(()=>{cloudRetryT=null;if(fbRef&&fbUser&&cloudDirty&&!cloudConflict&&!cloudWriting)cloudPushNow()},1200)}});
+addEventListener('offline',()=>{if(cloudDirty)setCloudMsg(L('Offline: changes are saved only on this phone until connection returns','অফলাইন: সংযোগ ফিরে না আসা পর্যন্ত পরিবর্তন শুধু এই ফোনে আছে'))});
 const USER_DOMAIN='alkahila.app'; /* username -> login email: username@USER_DOMAIN (a full email typed in still works) */
 function gateBusy(on){
  const b=document.querySelector('#gate .mb .btn'),mb=document.querySelector('#gate .mb');if(!b||!mb)return;
@@ -5045,7 +5074,7 @@ function gateLogin(){
 function fbSignOut(){if(!fbA)return;clearTimeout(pushT);if(fbRef&&fbUser)cloudPushNow();Promise.resolve(presOff()).catch(()=>{}).then(()=>fbA.signOut()).then(()=>say(L('Signed out','সাইন আউট হয়েছে')))}
 function accCard(){
  if(!CLOUD)return `<div class="card"><b>☁ ${L('Cloud sync','ক্লাউড সিঙ্ক')}</b><p style="margin:6px 0 0;font-size:16px;color:var(--muted)">${L('Not set up yet. Data is saved only on this device.','এখনো চালু হয়নি। ডেটা শুধু এই ফোনে সেভ আছে।')}</p></div>`;
- return `<div class="card"><b>☁ ${L('Cloud sync','ক্লাউড সিঙ্ক')}</b><p style="margin:6px 0 0;font-size:16px">${esc(fbUser?fbUser.email:'—')}</p><p id="cl_m" style="margin:4px 0 0;font-size:15px;color:var(--muted)">${esc(cloudMsg)}</p><button class="btn ghost" onclick="cloudPushNow()">⟳ ${L('Sync now','এখনই সিঙ্ক করুন')}</button>${adminLine()}<button class="btn danger" onclick="fbSignOut()">${L('Sign out','সাইন আউট')}</button></div>`}
+ return `<div class="card"><b>☁ ${L('Cloud sync','ক্লাউড সিঙ্ক')}</b><p style="margin:6px 0 0;font-size:16px">${esc(fbUser?fbUser.email:'—')}</p><p id="cl_m" style="margin:4px 0 0;font-size:15px;color:var(--muted)">${esc(cloudMsg)}</p><button class="btn ghost" onclick="cloudPushNow()">⟳ ${L('Sync now','এখনই সিঙ্ক করুন')}</button>${cloudConflict?`<button class="btn ghost" onclick="cloudReloadRemote()">${L('Load cloud version (discard local changes)','ক্লাউডের সংস্করণ নিন (এই ফোনের পরিবর্তন বাদ যাবে)')}</button>`:''}${adminLine()}<button class="btn danger" onclick="fbSignOut()">${L('Sign out','সাইন আউট')}</button></div>`}
 const links=document.querySelectorAll('[data-route]');
 links.forEach(a=>a.addEventListener('click',e=>{if(a.dataset.route==='shop'){e.preventDefault();links.forEach(l=>l.classList.toggle('on',l===a));openShop();return}
  links.forEach(l=>l.classList.toggle('on',l===a));
