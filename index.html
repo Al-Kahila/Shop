@@ -5450,8 +5450,8 @@ function ntfStart(){
  const F=firebase.firestore.FieldPath.documentId();let stored=null;
  try{stored=localStorage.getItem(ntfRk())}catch(e){}
  NTF.read=stored==null?null:(+stored||0);NTF.init=false;
- NTF.unsub=fbD.collection('shops').where(F,'>=','n_').where(F,'<','n`').orderBy(F,'desc').limit(60).onSnapshot(q=>{
-  const a=[];q.forEach(d=>a.push(d.data()));NTF.ev=a;NTF.err='';
+ NTF.unsub=fbD.collection('shops').where(F,'>=','n_'+String(Date.now()-30*864e5).padStart(13,'0')).where(F,'<','n`').onSnapshot(q=>{
+  const a=[];q.forEach(d=>a.push(d.data()));a.sort((x,y)=>(+y.ts||0)-(+x.ts||0));a.splice(60);NTF.ev=a;NTF.err='';
   const me=fbUser&&fbUser.uid;
   if(!NTF.init&&NTF.read==null){NTF.read=a.filter(e=>e.uid!==me).reduce((m,e)=>Math.max(m,+e.ts||0),0);ntfSaveRead()}
   let ring=false;
@@ -5476,7 +5476,7 @@ function ntfList(){
  const me=fbUser&&fbUser.uid,o=NTF.ev.filter(e=>e.uid!==me).sort((a,b)=>(+b.ts||0)-(+a.ts||0));
  $('np_t').textContent='🔔 '+L('Team activity','টিমের কার্যক্রম');
  let h='';
- if(NTF.err)h+=`<div class="np-e" style="color:#c0392b">${L('Cannot read notifications','নোটিফিকেশন পড়া যাচ্ছে না')} (${esc(NTF.err)}). ${L('Check the Firestore rules.','Firestore রুলস দেখুন।')}</div>`;
+ if(NTF.err)h+=`<div class="np-e" style="color:#c0392b">${L('Cannot read notifications','নোটিফিকেশন পড়া যাচ্ছে না')} (${esc(NTF.err)}). ${NTF.err==='permission-denied'?L('Check the Firestore rules.','Firestore রুলস দেখুন।'):L('Close the app and open it again.','অ্যাপ বন্ধ করে আবার খুলুন।')}</div>`;
  if(NTF.werr)h+=`<div class="np-e" style="color:#c0392b;padding:10px 16px">${L('Could not send your last entry to the team','আপনার সর্বশেষ এন্ট্রি টিমকে পাঠানো যায়নি')} (${esc(NTF.werr)})</div>`;
  if(!o.length&&!NTF.err)h+=`<div class="np-e">${L('No activity from others yet','এখনো অন্য কারও কোনো এন্ট্রি নেই')}</div>`;
  o.forEach(e=>{
