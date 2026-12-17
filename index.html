@@ -3310,9 +3310,9 @@ function receiptCanvas(b,lang){
  const W=380,P=22,S=2,I=itemsOf(b),h=db.shop||{},cv=document.createElement('canvas');cv.width=W*S;cv.height=4000*S;
  const x=cv.getContext('2d');x.scale(S,S);x.textBaseline='alphabetic';
  let y=0;const INK='#1b2b24',MUT='#5b6b63',LN='#b9c4be';
- const font=(sz,w)=>x.font=(w||400)+' '+sz+'px '+RCF;
+ const font=(sz,w,fam)=>x.font=(w||400)+' '+sz+'px '+(fam||RCF);
  if(AR)x.direction='rtl';
- const T=(t,px,py,o)=>{o=o||{};font(o.sz||15,o.w);x.fillStyle=o.c||INK;let al=o.a||'left';if(AR&&al!=='center'){px=W-px;al=al==='left'?'right':'left'}x.textAlign=al;x.fillText(String(t),px,py)};
+ const T=(t,px,py,o)=>{o=o||{};font(o.sz||15,o.w,o.fam);x.fillStyle=o.c||INK;let al=o.a||'left';if(AR&&al!=='center'){px=W-px;al=al==='left'?'right':'left'}x.textAlign=al;if(o.shadow){x.save();x.shadowColor=o.shadow;x.shadowBlur=1.5;x.shadowOffsetX=1;x.shadowOffsetY=1}x.fillText(String(t),px,py);if(o.shadow)x.restore()};
  const wrap=(t,mw,o)=>{font(o.sz,o.w);const out=[];String(t).split('\n').forEach(par=>{let ln='';par.split(' ').forEach(w=>{const tr=ln?ln+' '+w:w;if(x.measureText(tr).width>mw&&ln){out.push(ln);ln=w}else ln=tr});out.push(ln)});return out};
  const dash=()=>{x.strokeStyle=LN;x.setLineDash([4,3]);x.lineWidth=1;x.beginPath();x.moveTo(P,y);x.lineTo(W-P,y);x.stroke();x.setLineDash([]);y+=14};
  const row=(a,bv,o)=>{o=o||{};T(a,P,y,{sz:o.sz||15,w:o.w,c:o.c});T(bv,W-P,y,{sz:o.sz||15,w:o.w||600,c:o.vc||o.c,a:'right'});y+=(o.gap||22)};
@@ -3322,14 +3322,19 @@ function receiptCanvas(b,lang){
  x.fillStyle='#EDF1EE';x.fillRect(0,0,W,4000);
  x.fillStyle='#fff';x.fillRect(0,0,W,4000);
  y=30;
- /* locked Al-Kahila document header: fixed white paper + emerald/gold brand colors */
- x.save();x.translate(W/2-13,y-1);x.scale(.66,.66);x.strokeStyle='#C99B35';x.lineWidth=2;x.lineCap='round';x.lineJoin='round';
- x.stroke(new Path2D('M20 38V19M17 34h6M17.5 29h5M18 24h4M12 38h16M20 18C14 10 8 11 3 16M20 18C16 9 11 5 5 7M20 18C19 10 19 6 20 2M20 18C24 9 29 5 35 7M20 18C26 10 32 11 37 16'));x.restore();y+=28;
- T('مؤسسة الكحيلة',W/2,y,{sz:12,w:400,a:'center',c:'#C99B35'});y+=17;
- T('للخياطة النسائية',W/2,y,{sz:19,w:400,a:'center',c:'#0A3C2E'});y+=25;
- if(h.name){wrap(h.name,W-2*P,{sz:16,w:700}).forEach(l=>{T(l,W/2,y,{sz:16,w:700,a:'center',c:'#0F5A45'});y+=19})}
- const phones=[h.phone,h.phone2].filter(Boolean);if(phones.length){T(phones.join('   ·   '),W/2,y,{sz:12,a:'center',c:MUT});y+=17}
- const address=[h.addr,h.city,h.country].filter(Boolean).join(', ');if(address){wrap(address,W-2*P,{sz:12}).forEach(l=>{T(l,W/2,y,{sz:12,a:'center',c:MUT});y+=16})}
+ /* Master header: match approved v7 preview. Fixed colors for every export mode. */
+ x.save();x.translate(W/2-12,y-1);x.scale(.64,.64);x.strokeStyle='#C99B35';x.lineWidth=2.8;x.lineCap='round';x.lineJoin='round';
+ x.stroke(new Path2D('M22 43V19M17 43h10M18 38h8M19 32h6M20 26h4M22 19C16 10 9 10 3 15M22 19C18 8 13 4 7 5M22 19C21 9 22 4 23 2M22 19C27 8 32 5 38 7M22 19C29 11 36 11 42 16'));
+ [19,25].forEach(cx=>{x.beginPath();x.arc(cx,21,1.5,0,Math.PI*2);x.stroke()});x.restore();y+=31;
+ T('مؤسسة الكحيلة',W/2,y,{sz:12,w:400,a:'center',c:'#B8921F',fam:"'Cooper Arabic',serif"});y+=18;
+ const oldDir=x.direction;x.direction='rtl';
+ const grad=x.createLinearGradient(0,y-20,0,y+3);grad.addColorStop(0,'#4F9C7F');grad.addColorStop(.3,'#1F7058');grad.addColorStop(.58,'#0F5A45');grad.addColorStop(1,'#0A3C2E');
+ T('للخياطة النسائية',W/2,y,{sz:20,w:400,a:'center',c:grad,fam:"'DG Kufi',serif",shadow:'rgba(15,90,69,.35)'});x.direction=oldDir;y+=28;
+ /* Contact details appear only when entered in Shop Info; no placeholder or invented values. */
+ const phones=[h.phone,h.phone2].filter(Boolean);
+ phones.forEach(ph=>{x.save();x.translate(W/2-56,y-11);x.scale(.48,.48);x.fillStyle='#16865B';x.fill(new Path2D('M20.52 3.48A11.86 11.86 0 0 0 12.08 0C5.5 0 .15 5.35.15 11.93c0 2.1.55 4.15 1.6 5.96L.05 24l6.26-1.64a11.9 11.9 0 0 0 5.76 1.47h.01c6.58 0 11.93-5.35 11.93-11.93 0-3.19-1.24-6.19-3.49-8.42Z'));x.restore();font(11,400);x.textAlign='left';const tw=x.measureText(ph).width;T(ph,W/2-43,y,{sz:11,w:400,c:MUT});y+=15});
+ const address=[h.addr,h.city,h.country].filter(Boolean).join(', ');
+ if(address){x.save();x.translate(W/2-56,y-13);x.scale(.58,.58);x.strokeStyle='#0F5A45';x.lineWidth=2;x.beginPath();x.moveTo(12,22);x.bezierCurveTo(12,22,4,14,4,9);x.arc(12,9,8,Math.PI,0);x.bezierCurveTo(20,14,12,22,12,22);x.stroke();x.beginPath();x.arc(12,9,2.5,0,Math.PI*2);x.stroke();x.restore();T(address,W/2-43,y,{sz:11,w:400,c:MUT});y+=15}
  y+=6;dash();
  T(Lr('SALES RECEIPT','فاتورة بيع'),W/2,y+4,{sz:16,w:700,a:'center'});y+=24;dash();
  /* meta */
@@ -3348,10 +3353,7 @@ function receiptCanvas(b,lang){
   if(i.disc>0){T(Lr('Item discount','পণ্যে ছাড়'),P+10,y,{sz:11,c:MUT});T('\u200E−'+m(i.disc),W-P,y,{sz:11,c:MUT,a:'right'});y+=14}
  });
  y+=2;dash();
- /* totals */
- if(b.sub!=null&&(b.bdisc||b.adj))row(Lr('Subtotal','المجموع الفرعي'),m(b.sub),{sz:14,w:400,gap:20});
- if(b.bdisc)row(Lr('Bill discount','خصم الفاتورة'),'\u200E−'+m(b.bdisc),{sz:14,w:400,gap:20});
- if(b.adj)row(Lr('Adjustment','تعديل'),(b.adj>0?'+':'−')+m(Math.abs(b.adj)),{sz:14,w:400,gap:20});
+ /* totals + payment split, each summary line rendered exactly once */
  /* payment split belongs with the invoice totals */
  const pays=b.pays&&b.pays.length?b.pays:[{m:b.pay,a:b.paid}],cash=sum(pays.filter(p=>String(p.m).toLowerCase()==='cash'),p=>+p.a||0),sebaka=sum(pays.filter(p=>String(p.m).toLowerCase()!=='cash'),p=>+p.a||0),paid=sum(pays,p=>+p.a||0);
  y+=3;if(b.sub!=null)row(Lr('Subtotal','المجموع الفرعي'),m(b.sub),{sz:13,w:400,gap:18});
@@ -5088,11 +5090,11 @@ function shistRows(){
 function vSalesHistory(){
   return hsBar('shist')+`<div id="shistResults">${shistRows()}</div>`
 }
-function printSale(id){
+async function printSale(id){
  const b=(db.sales||[]).find(x=>x.id===id);if(!b)return;
  let w=null;try{w=window.open('','_blank')}catch(e){}
  if(!w){say(L('Allow pop-ups to print this bill.','বিল প্রিন্ট করতে পপ-আপ অনুমতি দিন।'));return}
- try{const cv=receiptCanvas(b,'en'),src=cv.toDataURL('image/png');w.document.open();w.document.write('<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sales Receipt</title><style>body{margin:0;padding:12px;text-align:center;font-family:Arial,sans-serif}img{width:min(100%,420px);height:auto}@media print{body{padding:0}img{width:100%;max-width:420px}}</style></head><body><img id="receipt" src="'+src+'"><script>window.onload=function(){setTimeout(function(){window.print()},250)}<\/script></body></html>');w.document.close()}catch(e){try{w.close()}catch(_){}say(L('Could not open the print view.','প্রিন্ট ভিউ খোলা যায়নি।'))}
+ try{await document.fonts.ready;const cv=receiptCanvas(b,'en'),src=cv.toDataURL('image/png');w.document.open();w.document.write('<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sales Receipt</title><style>body{margin:0;padding:12px;text-align:center;font-family:Arial,sans-serif}img{width:min(100%,420px);height:auto}@media print{body{padding:0}img{width:100%;max-width:420px}}</style></head><body><img id="receipt" src="'+src+'"><script>window.onload=function(){setTimeout(function(){window.print()},250)}<\/script></body></html>');w.document.close()}catch(e){try{w.close()}catch(_){}say(L('Could not open the print view.','প্রিন্ট ভিউ খোলা যায়নি।'))}
 }
 const SETS=()=>[['cloud','Cloud sync','ক্লাউড সিঙ্ক','scloud'],['bk','Backup & Restore','ব্যাকআপ ও রিস্টোর','sbk'],['cinfo','Customer Info','কাস্টমার ইনফো','scinfo'],['lang','Language','ভাষা','slang'],['shop','Shop Info','দোকানের তথ্য','sshop'],['users','Users','ইউজার','susers'],['reset','Reset','রিসেট','sreset']].filter(x=>(x[0]!=='users'&&x[0]!=='reset')||isAdmin());
 function goSet(id){location.hash='shop-set~'+id}
