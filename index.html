@@ -1894,7 +1894,7 @@ function syncTg(){const g=$('shTg'),l=$('shTgL');if(g)g.setAttribute('aria-check
 function setTheme(t){state.theme=t;store.set(state);applyTheme();document.querySelectorAll('[data-th]').forEach(x=>{const on=x.dataset.th===t;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)});syncTg()}
 let tm;
 const SK='alkahila_shop';let db={};try{db=JSON.parse(localStorage.getItem(SK))||{}}catch(e){}
-db=Object.assign({products:[],sales:[],exp:[],cur:'SAR',shop:{name:'Al-Kahila Est.',phone:'',vat:''}},db);
+db=Object.assign({products:[],sales:[],exp:[],cur:'SAR',shop:{name:'Al-Kahila Est.',phone:'',phone2:'',addr:'',city:'',country:''}},db);
 /* DEMO DATASET: realistic, linked 43-day shop history for testing. This replaces prior local demo/business records once per dataset version. */
 const DEMO_DATA_VERSION='alkahila-shop-demo-2026-12-16-fifo-v2';
 function seedDemoIfNeeded(){
@@ -2032,7 +2032,7 @@ if(db.demoDatasetVersion!==DEMO_DATA_VERSION&&!localSyncMeta.pending){
   balance=R(balance+incoming-outgoing);
  }
  const accountOpening={cash:{date:DK(0),amount:3200},sebaka:{date:DK(0),amount:1200}},accountOpeningHistory=[{id:12001,account:'cash',type:'opening',date:DK(0),amount:3200,delta:3200,ts:D(0,8)},{id:12002,account:'sebaka',type:'opening',date:DK(0),amount:1200,delta:1200,ts:D(0,8)}];
- const fresh={products,sales,exp,cur:'SAR',shop:{name:'Al-Kahila Est.',phone:'',vat:''},suppliers,orders,dues,spay,pret,sret,start,dmove,dnames,accountOpening,accountOpeningHistory,
+ const fresh={products,sales,exp,cur:'SAR',shop:{name:'Al-Kahila Est.',phone:'',phone2:'',addr:'',city:'',country:''},suppliers,orders,dues,spay,pret,sret,start,dmove,dnames,accountOpening,accountOpeningHistory,
   pcats:[...new Set(defs.map(x=>x.cat))],pmods:defs.map(x=>({c:x.cat,n:x.name})),pcols:['কালো','নেভি','ধূসর','অলিভ','সাদা','বেবি পিংক','মেরুন','অফ হোয়াইট','মাস্টার্ড','সবুজ','লাল','গোলাপি','স্কিন'],pcolx:[],ecats:[],ehid:[],holds:[],demoSeeded:true,demoDatasetVersion:DEMO_DATA_VERSION};
  if(keepAdmin)fresh.admin=keepAdmin;if(keepAdmins)fresh.admins=keepAdmins;if(keepNicks)fresh.nicks=keepNicks;
  db=fresh;
@@ -2140,7 +2140,7 @@ async function akMergePendingRemote(remoteData,remoteRev){
   }
   if(!merged){cloudConflict=true;setCloudMsg(L('New changes kept arriving during sync. Local data is protected; retry after the current edit finishes.','সিঙ্ক চলার সময় নতুন পরিবর্তন এসেছে। লোকাল ডেটা সুরক্ষিত আছে; বর্তমান এডিট শেষ হলে আবার চেষ্টা করুন।'));return}
   if(!akValidateMergedStock(merged)){cloudConflict=true;setCloudMsg(L('Merged records do not reconcile to the stock ledger. Local data is protected; automatic upload was stopped.','মেলানো রেকর্ডের সঙ্গে স্টক লেজার মিলছে না। লোকাল ডেটা সুরক্ষিত আছে; স্বয়ংক্রিয় আপলোড বন্ধ করা হয়েছে।'));return}
-  db=Object.assign({products:[],sales:[],exp:[],cur:'SAR',shop:{name:'Al-Kahila Est.',phone:'',vat:''}},merged);cloudRev=remoteRev;cloudConflict=false;cloudDirty=true;await Promise.all([akPersistLocal(true,remoteRev),akWriteBase(remoteData,remoteRev)]);setCloudMsg(L('Merged changes from cloud; syncing this phone’s offline changes…','ক্লাউডের পরিবর্তন মিলেছে; এই ফোনের অফলাইন পরিবর্তন সিঙ্ক হচ্ছে…'));if(cur==='set'&&!busyUI())shopRender();cloudPushNow()
+  db=Object.assign({products:[],sales:[],exp:[],cur:'SAR',shop:{name:'Al-Kahila Est.',phone:'',phone2:'',addr:'',city:'',country:''}},merged);cloudRev=remoteRev;cloudConflict=false;cloudDirty=true;await Promise.all([akPersistLocal(true,remoteRev),akWriteBase(remoteData,remoteRev)]);setCloudMsg(L('Merged changes from cloud; syncing this phone’s offline changes…','ক্লাউডের পরিবর্তন মিলেছে; এই ফোনের অফলাইন পরিবর্তন সিঙ্ক হচ্ছে…'));if(cur==='set'&&!busyUI())shopRender();cloudPushNow()
  }catch(e){cloudConflict=true;setCloudMsg(L('Could not safely merge yet. Local data is protected.','এখন নিরাপদে মেলানো যায়নি। লোকাল ডেটা সুরক্ষিত আছে।'))}
  finally{cloudMerging=false}
 }
@@ -2148,10 +2148,10 @@ async function akRestoreLocal(){
  const lsMeta=akMetaRead();let lsData=null;try{lsData=localStorage.getItem(SK)}catch(e){}
  let rec=null;try{rec=await akReadLocal()}catch(e){localDbError=e&&e.message||'IndexedDB unavailable'}
  const recTime=+(rec&&rec.meta&&rec.meta.updatedAt)||0,lsTime=+lsMeta.updatedAt||0;
- if(lsMeta.pending&&lsData){try{const newerIdb=rec&&rec.data&&rec.meta&&recTime>lsTime&&(rec.meta.pending||(!rec.meta.pending&&(+rec.meta.baseRev||0)>(+lsMeta.baseRev||0)));if(newerIdb){db=Object.assign({products:[],sales:[],exp:[],cur:'SAR',shop:{name:'Al-Kahila Est.',phone:'',vat:''}},JSON.parse(rec.data));localSyncMeta=rec.meta;cloudDirty=!!localSyncMeta.pending}else{db=Object.assign({products:[],sales:[],exp:[],cur:'SAR',shop:{name:'Al-Kahila Est.',phone:'',vat:''}},JSON.parse(lsData));localSyncMeta=lsMeta;cloudDirty=true}}catch(e){}}
- else if(rec&&rec.data&&recTime>lsTime){try{db=Object.assign({products:[],sales:[],exp:[],cur:'SAR',shop:{name:'Al-Kahila Est.',phone:'',vat:''}},JSON.parse(rec.data));localSyncMeta=rec.meta||lsMeta;cloudDirty=!!localSyncMeta.pending}catch(e){}}
- else if(lsData){try{db=Object.assign({products:[],sales:[],exp:[],cur:'SAR',shop:{name:'Al-Kahila Est.',phone:'',vat:''}},JSON.parse(lsData));localSyncMeta=lsMeta;cloudDirty=!!localSyncMeta.pending}catch(e){}}
- else if(rec&&rec.data){try{db=Object.assign({products:[],sales:[],exp:[],cur:'SAR',shop:{name:'Al-Kahila Est.',phone:'',vat:''}},JSON.parse(rec.data));localSyncMeta=rec.meta||lsMeta;cloudDirty=!!localSyncMeta.pending}catch(e){}}
+ if(lsMeta.pending&&lsData){try{const newerIdb=rec&&rec.data&&rec.meta&&recTime>lsTime&&(rec.meta.pending||(!rec.meta.pending&&(+rec.meta.baseRev||0)>(+lsMeta.baseRev||0)));if(newerIdb){db=Object.assign({products:[],sales:[],exp:[],cur:'SAR',shop:{name:'Al-Kahila Est.',phone:'',phone2:'',addr:'',city:'',country:''}},JSON.parse(rec.data));localSyncMeta=rec.meta;cloudDirty=!!localSyncMeta.pending}else{db=Object.assign({products:[],sales:[],exp:[],cur:'SAR',shop:{name:'Al-Kahila Est.',phone:'',phone2:'',addr:'',city:'',country:''}},JSON.parse(lsData));localSyncMeta=lsMeta;cloudDirty=true}}catch(e){}}
+ else if(rec&&rec.data&&recTime>lsTime){try{db=Object.assign({products:[],sales:[],exp:[],cur:'SAR',shop:{name:'Al-Kahila Est.',phone:'',phone2:'',addr:'',city:'',country:''}},JSON.parse(rec.data));localSyncMeta=rec.meta||lsMeta;cloudDirty=!!localSyncMeta.pending}catch(e){}}
+ else if(lsData){try{db=Object.assign({products:[],sales:[],exp:[],cur:'SAR',shop:{name:'Al-Kahila Est.',phone:'',phone2:'',addr:'',city:'',country:''}},JSON.parse(lsData));localSyncMeta=lsMeta;cloudDirty=!!localSyncMeta.pending}catch(e){}}
+ else if(rec&&rec.data){try{db=Object.assign({products:[],sales:[],exp:[],cur:'SAR',shop:{name:'Al-Kahila Est.',phone:'',phone2:'',addr:'',city:'',country:''}},JSON.parse(rec.data));localSyncMeta=rec.meta||lsMeta;cloudDirty=!!localSyncMeta.pending}catch(e){}}
  if(!localSyncMeta.updatedAt){localSyncMeta={pending:false,baseRev:null,updatedAt:Date.now()};}
  if(!rec||recTime<localSyncMeta.updatedAt||!rec.data){let raw='';try{raw=JSON.stringify(db);localStorage.setItem(SK,raw);localStorage.setItem(SK+'_syncmeta',JSON.stringify(localSyncMeta));await akWriteLocal(raw,localSyncMeta);localDbReady=true}catch(e){localDbError=e&&e.message||'local migration failed'}}else localDbReady=true;
  try{if(navigator.storage&&navigator.storage.persist)Promise.resolve(navigator.storage.persist()).catch(()=>{})}catch(e){}
@@ -2327,7 +2327,7 @@ function shopRender(){
  const V2={due:vDue,day:vDay,sales:vSales,orders:vOrders,stock:()=>pEditId!==null?vPEdit():(stkCat!==null?catView():(stkAdd?vStockAdd():(stkCats?vCats():(stkHist?vStockHist():vStock())))),dash:vDash,exp:vExp,sup:vSup,set:vSet,pret:vPret,sret:vSret};
  b.innerHTML=i<0?'<div class="tiles">'+s.filter(x=>x[0]!=='set'&&x[0]!=='spay').map((x,k)=>`<button class="tile" onclick="go('${x[0]}')"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICO[x[0]]}"/></svg><em class="kbw"><b class="kbi" style="${kbm(x[0])}"></b></em></i><span>${x[state.lang==='bn'?2:1]}</span></button>`).join('')+'</div>'
   :V2[cur]?V2[cur]():`<div class="card">${L('This part will be built in the next step.','এই অংশটি পরের ধাপে তৈরি হবে।')}</div>`;
- if(cur==='day'&&daySub==='drawer')fillDay();if(cur==='sales'&&salSub==='new')fillV();if(cur==='stock'&&stkCat===null&&(stkAdd||pEditId!==null))rdAll();if(cur==='sup'&&supSub==='list'&&supOpen)supStkInit();if(cur==='set'&&setSub==='shop'){$('t_n').value=db.shop.name;$('t_p').value=db.shop.phone;$('t_v').value=db.shop.vat}
+ if(cur==='day'&&daySub==='drawer')fillDay();if(cur==='sales'&&salSub==='new')fillV();if(cur==='stock'&&stkCat===null&&(stkAdd||pEditId!==null))rdAll();if(cur==='sup'&&supSub==='list'&&supOpen)supStkInit();if(cur==='set'&&setSub==='shop'){$('t_n').value=db.shop.name||'';$('t_p').value=db.shop.phone||'';$('t_p2').value=db.shop.phone2||'';$('t_addr').value=db.shop.addr||'';$('t_city').value=db.shop.city||'';$('t_country').value=db.shop.country||''}
 }
 const sd={sc:'',ss:'',items:[],c:'',p:'',v:'',mq:{},q:'1',pr:'',lt:'',pc:'',src:'p',idc:'',bd:'',tot:'',cn:'',cp:'',paid:'',pay:'cash',memo:''};
 const itemsOf=b=>b.items||[{pn:b.pn,s:b.s,c:b.c,q:b.q,price:b.price,disc:b.disc||0,total:b.total}];
@@ -3322,12 +3322,15 @@ function receiptCanvas(b,lang){
  x.fillStyle='#EDF1EE';x.fillRect(0,0,W,4000);
  x.fillStyle='#fff';x.fillRect(0,0,W,4000);
  y=30;
- /* header */
- wrap(h.name||'',W-2*P,{sz:24,w:700}).forEach(l=>{T(l,W/2,y,{sz:24,w:700,a:'center',c:'#0F5A45'});y+=28});
- if(h.phone){T(h.phone,W/2,y,{sz:14,a:'center',c:MUT});y+=20}
- if(h.addr){wrap(h.addr,W-2*P,{sz:13}).forEach(l=>{T(l,W/2,y,{sz:13,a:'center',c:MUT});y+=18})}
- if(h.vat){T(Lr('VAT: ','الرقم الضريبي: ')+h.vat,W/2,y,{sz:13,a:'center',c:MUT});y+=18}
- y+=8;dash();
+ /* locked Al-Kahila document header: fixed white paper + emerald/gold brand colors */
+ x.save();x.translate(W/2-13,y-1);x.scale(.66,.66);x.strokeStyle='#C99B35';x.lineWidth=2;x.lineCap='round';x.lineJoin='round';
+ x.stroke(new Path2D('M20 38V19M17 34h6M17.5 29h5M18 24h4M12 38h16M20 18C14 10 8 11 3 16M20 18C16 9 11 5 5 7M20 18C19 10 19 6 20 2M20 18C24 9 29 5 35 7M20 18C26 10 32 11 37 16'));x.restore();y+=28;
+ T('مؤسسة الكحيلة',W/2,y,{sz:12,w:400,a:'center',c:'#C99B35'});y+=17;
+ T('للخياطة النسائية',W/2,y,{sz:19,w:400,a:'center',c:'#0A3C2E'});y+=25;
+ if(h.name){wrap(h.name,W-2*P,{sz:16,w:700}).forEach(l=>{T(l,W/2,y,{sz:16,w:700,a:'center',c:'#0F5A45'});y+=19})}
+ const phones=[h.phone,h.phone2].filter(Boolean);if(phones.length){T(phones.join('   ·   '),W/2,y,{sz:12,a:'center',c:MUT});y+=17}
+ const address=[h.addr,h.city,h.country].filter(Boolean).join(', ');if(address){wrap(address,W-2*P,{sz:12}).forEach(l=>{T(l,W/2,y,{sz:12,a:'center',c:MUT});y+=16})}
+ y+=6;dash();
  T(Lr('SALES RECEIPT','فاتورة بيع'),W/2,y+4,{sz:16,w:700,a:'center'});y+=24;dash();
  /* meta */
  const dt=new Date(b.ts);
@@ -3336,25 +3339,30 @@ function receiptCanvas(b,lang){
  if(b.cn||b.cp)row(Lr('Customer','العميل'),[b.cn,b.cp].filter(Boolean).join(' · '),{sz:14,gap:20});
  y+=2;dash();
  /* items */
- T(Lr('Item','الصنف'),P,y,{sz:13,w:700,c:MUT});T(Lr('Amount','المبلغ'),W-P,y,{sz:13,w:700,c:MUT,a:'right'});y+=8;
+ T(Lr('Product','الصنف'),P,y,{sz:12,w:700,c:MUT});T(Lr('Qty','الكمية'),W-150,y,{sz:12,w:700,c:MUT,a:'right'});T(Lr('Unit','سعر الوحدة'),W-92,y,{sz:12,w:700,c:MUT,a:'right'});T(Lr('Total','الإجمالي'),W-P,y,{sz:12,w:700,c:MUT,a:'right'});y+=8;
  I.forEach((i,k)=>{
   y+=14;const nm=(k+1)+'. '+(i.pn||'');
-  wrap(nm,W-2*P-80,{sz:15,w:600}).forEach((l,j)=>{T(l,P,y,{sz:15,w:600});if(j===0)T(m(i.amt!=null?i.amt:i.q*i.price),W-P,y,{sz:15,w:600,a:'right'});y+=19});
-  const sub=[(i.c||i.s)?[i.c,i.s].filter(Boolean).join(' / '):'',i.q+' × '+m(i.price)].filter(Boolean).join('   ');
-  T(sub,P+14,y,{sz:13,c:MUT});y+=17;
-  if(i.disc>0){T(Lr('Discount','خصم'),P+14,y,{sz:13,c:MUT});T('\u200E−'+m(i.disc),W-P,y,{sz:13,c:MUT,a:'right'});y+=17}
+  wrap(nm,118,{sz:13,w:600}).forEach((l,j)=>{T(l,P,y,{sz:13,w:600});if(j===0){T(m(i.q)+' '+Lr('pcs','قطعة'),W-150,y,{sz:12,w:500,a:'right'});T(m(i.price),W-92,y,{sz:12,w:500,a:'right'});T(m(i.amt!=null?i.amt:i.q*i.price),W-P,y,{sz:12,w:600,a:'right'})}y+=17});
+  const sub=[(i.c||i.s)?[i.c,i.s].filter(Boolean).join(' / '):''].filter(Boolean).join('   ');
+  if(sub){T(sub,P+10,y,{sz:11,c:MUT});y+=14}
+  if(i.disc>0){T(Lr('Item discount','পণ্যে ছাড়'),P+10,y,{sz:11,c:MUT});T('\u200E−'+m(i.disc),W-P,y,{sz:11,c:MUT,a:'right'});y+=14}
  });
  y+=2;dash();
  /* totals */
  if(b.sub!=null&&(b.bdisc||b.adj))row(Lr('Subtotal','المجموع الفرعي'),m(b.sub),{sz:14,w:400,gap:20});
  if(b.bdisc)row(Lr('Bill discount','خصم الفاتورة'),'\u200E−'+m(b.bdisc),{sz:14,w:400,gap:20});
  if(b.adj)row(Lr('Adjustment','تعديل'),(b.adj>0?'+':'−')+m(Math.abs(b.adj)),{sz:14,w:400,gap:20});
- y+=6;x.fillStyle='#0F5A45';x.fillRect(P-6,y-20,W-2*P+12,36);
- T(Lr('TOTAL','الإجمالي'),P,y+4,{sz:18,w:700,c:'#fff'});T(m(b.total)+' '+cur,W-P,y+4,{sz:20,w:700,c:'#fff',a:'right'});y+=40;
- /* payments */
- const pays=b.pays&&b.pays.length?b.pays:[{m:b.pay,a:b.paid}];
- pays.filter(p=>p.a>0).forEach(p=>row(Lr('Paid','المدفوع')+' ('+((PAYAR[p.m]||[p.m,p.m])[AR?1:0])+')',m(p.a),{sz:14,w:400,gap:20}));
- if(b.due>0)row(Lr('DUE','المتبقي'),m(b.due)+' '+cur,{sz:16,w:700,c:'#C6452F',gap:24});
+ /* payment split belongs with the invoice totals */
+ const pays=b.pays&&b.pays.length?b.pays:[{m:b.pay,a:b.paid}],cash=sum(pays.filter(p=>String(p.m).toLowerCase()==='cash'),p=>+p.a||0),sebaka=sum(pays.filter(p=>String(p.m).toLowerCase()!=='cash'),p=>+p.a||0),paid=sum(pays,p=>+p.a||0);
+ y+=3;if(b.sub!=null)row(Lr('Subtotal','المجموع الفرعي'),m(b.sub),{sz:13,w:400,gap:18});
+ if(b.bdisc)row(Lr('Discount','الخصم'),'-'+m(b.bdisc),{sz:13,w:400,gap:18});
+ if(b.adj)row(Lr('Adjustment','تعديل'),(b.adj>0?'+':'−')+m(Math.abs(b.adj)),{sz:13,w:400,gap:18});
+ row(Lr('Cash Paid','المدفوع نقداً'),m(cash)+' '+cur,{sz:13,w:400,gap:18});
+ row(Lr('Sebaka Paid','مدفوع بالبطاقة'),m(sebaka)+' '+cur,{sz:13,w:400,gap:18});
+ row(Lr('Total Paid','إجمالي المدفوع'),m(paid)+' '+cur,{sz:13,w:600,gap:18});
+ if(b.due>0)row(Lr('Remaining Due','المبلغ المتبقي'),m(b.due)+' '+cur,{sz:14,w:700,c:'#C6452F',gap:20});
+ y+=4;x.fillStyle='#0F5A45';x.fillRect(P-6,y-20,W-2*P+12,36);
+ T(Lr('GRAND TOTAL','الإجمالي الكلي'),P,y+4,{sz:16,w:700,c:'#fff'});T(m(b.total)+' '+cur,W-P,y+4,{sz:18,w:700,c:'#fff',a:'right'});y+=40;
  y+=4;dash();
  /* footer */
  T((!AR&&h.foot)||Lr('Thank you for shopping with us!','شكراً لتسوقكم معنا!'),W/2,y+8,{sz:15,w:600,a:'center',c:'#0F5A45'});y+=30;
@@ -3534,10 +3542,12 @@ async function srpPages(boxes,o){
  const wrap=(t,size,w,max)=>{g.font=w+' '+size+'px '+FF;const out=[];let cur='';String(t).split(' ').forEach(word=>{const n=cur?cur+' '+word:word;if(g.measureText(n).width<=max){cur=n;return}if(cur)out.push(cur);cur=word;while(g.measureText(cur).width>max&&cur.length>1){let i=cur.length-1;while(i>1&&g.measureText(cur.slice(0,i)).width>max)i--;out.push(cur.slice(0,i));cur=cur.slice(i)}});out.push(cur);return out};
  page();
  /* logo: the home page palm and Arabic name */
- g.save();g.translate(W/2-22,y);g.scale(1.1,1.1);g.strokeStyle='#0F5A45';g.lineWidth=1.6;g.lineCap='round';g.lineJoin='round';
+ g.save();g.translate(W/2-22,y);g.scale(1.1,1.1);g.strokeStyle='#C99B35';g.lineWidth=1.6;g.lineCap='round';g.lineJoin='round';
  g.stroke(new Path2D('M20 38V19M17 34h6M17.5 29h5M18 24h4M12 38h16M20 18C14 10 8 11 3 16M20 18C16 9 11 5 5 7M20 18C19 10 19 6 20 2M20 18C24 9 29 5 35 7M20 18C26 10 32 11 37 16'));
  [17.6,22.4].forEach(cx=>{g.beginPath();g.arc(cx,20.5,1.2,0,7);g.stroke()});g.restore();y+=60;
- g.direction='rtl';text('مؤسسة الكحيلة',W/2,y,19,700,'#0F5A45','center',f1);y+=34;text('للخياطة النسائية',W/2,y,28,700,'#0F5A45','center',f2);y+=34;g.direction='ltr';
+ g.direction='rtl';text('مؤسسة الكحيلة',W/2,y,16,400,'#C99B35','center',f1);y+=26;text('للخياطة النسائية',W/2,y,23,400,'#0A3C2E','center',f2);y+=28;g.direction='ltr';
+ const sh=db.shop||{},ph=[sh.phone,sh.phone2].filter(Boolean).join('  ·  '),ad=[sh.addr,sh.city,sh.country].filter(Boolean).join(', ');
+ if(sh.name){text(sh.name,W/2,y,13,700,'#0F5A45','center');y+=17}if(ph){text(ph,W/2,y,11,400,'#566860','center');y+=15}if(ad){wrap(ad,11,400,IW).forEach(q=>{text(q,W/2,y,11,400,'#566860','center');y+=14})}
  text(o.title,W/2,y,18,700,'#14231D','center');y+=24;
  const dt=k=>new Date(k+'T12:00').toLocaleDateString('en-GB');
  text(o.single?dt(o.from):dt(o.from)+' — '+dt(o.to),W/2,y,13,400,'#566860','center');y+=19;
@@ -4611,7 +4621,7 @@ function askReset(msg){if(!isAdmin()){say(L('Only the admin can reset','শু�
  $('mdl').classList.add('on');setTimeout(()=>{try{$('r_c').focus()}catch(e){}},60);
 }
 function pinReset(){if(!isAdmin())return;if(V('r_c')===RPIN)wipe();else askReset(L('Wrong PIN','ভুল পিন'))}
-function wipe(){if(!isAdmin())return;const adm=db.admin,adms=db.admins;try{localStorage.removeItem(SK)}catch(e){}db={products:[],sales:[],exp:[],cur:'SAR',nicks:db.nicks||{},shop:{name:'Al-Kahila Est.',phone:'',vat:''}};if(adm)db.admin=adm;if(adms)db.admins=adms;bill=null;sv();closeM();say(L('Reset complete','রিসেট সম্পন্ন হয়েছে'));shopRender()}
+function wipe(){if(!isAdmin())return;const adm=db.admin,adms=db.admins;try{localStorage.removeItem(SK)}catch(e){}db={products:[],sales:[],exp:[],cur:'SAR',nicks:db.nicks||{},shop:{name:'Al-Kahila Est.',phone:'',phone2:'',addr:'',city:'',country:''}};if(adm)db.admin=adm;if(adms)db.admins=adms;bill=null;sv();closeM();say(L('Reset complete','রিসেট সম্পন্ন হয়েছে'));shopRender()}
 
 /* ---------- added: due age + reminder, supplier account, sales chart ---------- */
 const ageD=c=>{const ts=[...(c.bills||[]).map(b=>b.ts),...(c.orders||[]).map(o=>o.ts)].filter(Boolean),t=ts.length?Math.min(...ts):Date.now();return Math.max(0,Math.floor((Date.now()-t)/864e5))+' '+L('days','দিন')};
@@ -5161,7 +5171,7 @@ function ciAskDel(id){
  $('mdl').innerHTML=`<div class="mb"><div class="fp">${LOCK}</div><h3>${L('Delete profile info?','প্রোফাইল ইনফো ডিলিট করবেন?')}</h3><p>${esc(c.n||c.ph)}<br>${L('Past sales and dues are not affected.','আগের বিক্রি ও বাকির হিসাব ঠিক থাকবে।')}</p><button class="btn danger" onclick="ciDel(${id})">${L('Delete','ডিলিট')}</button><button class="btn ghost" onclick="closeM()">${L('Cancel','বাতিল')}</button></div>`;$('mdl').classList.add('on')}
 function ciDel(id){db.custs=(db.custs||[]).filter(x=>x.id!==id);sv();closeM();say(L('Deleted','ডিলিট হয়েছে'));shopRender()}
 function setLang(){return `<div class="card"><b>${L('Language','ভাষা')}</b><div class="mood-row lang-row">${LORD.map(k=>`<button class="pill${state.lang===k?' on':''}" lang="${k}" aria-pressed="${state.lang===k}" onclick="state.lang='${k}';render()">${LN[k]}</button>`).join('')}</div></div>`}
-function setShop(){return `<div class="card"><div class="fm"><select id="t_c">${O([['SAR','SAR'],['BDT','BDT']],db.cur)}</select>${I('t_n',L('Shop name','দোকানের নাম'))}${I('t_p',L('Phone','ফোন'),'tel')}${I('t_v',L('VAT number','ভ্যাট নম্বর'))}</div><button class="btn" onclick="saveSet()">${L('Save','সেভ করুন')}</button></div>`}
+function setShop(){return `<div class="card"><div class="fm"><select id="t_c">${O([['SAR','SAR'],['BDT','BDT']],db.cur)}</select>${I('t_n',L('Shop name','দোকানের নাম'))}${I('t_p',L('Phone 1','ফোন ১'),'tel')}${I('t_p2',L('Phone 2','ফোন ২'),'tel')}${I('t_addr',L('Shop address','দোকানের ঠিকানা'))}${I('t_city',L('City','শহর'))}${I('t_country',L('Country','দেশ'))}</div><button class="btn" onclick="saveSet()">${L('Save','সেভ করুন')}</button></div>`}
 function setReset(){return `<div class="card"><b>${L('Reset','রিসেট')}</b><p style="margin:6px 0 0;font-size:16px;color:var(--muted)">${L('Erase all shop data on this device.','এই ডিভাইসের সব দোকানের তথ্য মুছে ফেলুন।')}</p><button class="btn danger" onclick="askReset()">${L('Reset all data','সব ডেটা রিসেট করুন')}</button></div>`}
 
 /* ---------- backup / restore ---------- */
@@ -5202,10 +5212,10 @@ function bkAsk(msg){if(!bkPend)return;
 function bkDo(){
  if(V('b_c')!==RPIN){bkAsk(L('Wrong PIN','ভুল পিন'));return}
  try{localStorage.setItem(SK+'_prev',JSON.stringify(db))}catch(e){}
- db=Object.assign({products:[],sales:[],exp:[],cur:'SAR',shop:{name:'Al-Kahila Est.',phone:'',vat:''}},bkPend);bkPend=null;bill=null;
+ db=Object.assign({products:[],sales:[],exp:[],cur:'SAR',shop:{name:'Al-Kahila Est.',phone:'',phone2:'',addr:'',city:'',country:''}},bkPend);bkPend=null;bill=null;
  if(odEditId!==null)odEditEnd();if(sEditId!==null)sEditEnd();
  sv();closeM();say(L('Backup restored','ব্যাকআপ রিস্টোর হয়েছে'));shopRender()}
-function saveSet(){db.cur=$('t_c').value;db.shop={name:V('t_n')||db.shop.name,phone:V('t_p'),vat:V('t_v')};sv();say(L('Saved','সেভ হয়েছে'));shopRender()}
+function saveSet(){db.cur=$('t_c').value;db.shop=Object.assign({},db.shop||{},{name:V('t_n')||'Al-Kahila Est.',phone:V('t_p'),phone2:V('t_p2'),addr:V('t_addr'),city:V('t_city'),country:V('t_country')});sv();say(L('Saved','সেভ হয়েছে'));shopRender()}
 /* ---------- Admin + who-is-online + per-user activity ---------- */
 let presRef=null,presT=null,presLast=0,presBound=false,presWatching=false,PRES={},presErr='';
 function meName(){try{if(!fbUser||!fbUser.email)return '';const e=String(fbUser.email),d='@'+USER_DOMAIN;return e.toLowerCase().endsWith(d)?e.slice(0,-d.length):e}catch(e){return ''}}
@@ -5334,7 +5344,7 @@ function cloudStart(){
   if(db.demoDatasetVersion===DEMO_DATA_VERSION&&o.demoDatasetVersion!==DEMO_DATA_VERSION){cloudRev=Number.isFinite(+d.rev)?+d.rev:0;cloudDirty=true;akWriteBase(d.data,cloudRev).then(()=>{if(fbRef&&fbUser&&cloudDirty){akPersistLocal(true,cloudRev);cloudPushNow()}}).catch(()=>{cloudConflict=true;setCloudMsg(L('Could not save the cloud baseline safely. Local demo data is protected.','ক্লাউডের আগের কপি নিরাপদে সেভ হয়নি। লোকাল ডেমো ডেটা সুরক্ষিত আছে।'))});return}
   if(!booted){try{localStorage.setItem(SK+'_prelocal',JSON.stringify(db))}catch(e){}}
   booted=true;cloudRev=Number.isFinite(+d.rev)?+d.rev:0;
-  db=Object.assign({products:[],sales:[],exp:[],cur:'SAR',shop:{name:'Al-Kahila Est.',phone:'',vat:''}},o);
+  db=Object.assign({products:[],sales:[],exp:[],cur:'SAR',shop:{name:'Al-Kahila Est.',phone:'',phone2:'',addr:'',city:'',country:''}},o);
   akPersistLocal(false,cloudRev);
   setCloudMsg(L('Updated from cloud','ক্লাউড থেকে আপডেট')+' · '+tmf(d.ts||Date.now()));
   if(busyUI())pendingRemote=true;else shopRender()
@@ -5367,7 +5377,7 @@ async function cloudReloadRemote(){
  if(!fbRef)return;
  try{const snap=await fbRef.get();if(!snap.exists){setCloudMsg(L('No cloud data found','ক্লাউডে ডেটা পাওয়া যায়নি'));return}
   const d=snap.data()||{};const o=JSON.parse(d.data||'{}');if(!Array.isArray(o.products)||!Array.isArray(o.sales)||!Array.isArray(o.exp))throw new Error('Invalid cloud data');
-  db=Object.assign({products:[],sales:[],exp:[],cur:'SAR',shop:{name:'Al-Kahila Est.',phone:'',vat:''}},o);cloudRev=Number.isFinite(+d.rev)?+d.rev:0;cloudDirty=false;cloudConflict=false;booted=true;akPersistLocal(false,cloudRev);setCloudMsg(L('Loaded cloud version','ক্লাউডের সংস্করণ লোড হয়েছে'));shopRender()
+  db=Object.assign({products:[],sales:[],exp:[],cur:'SAR',shop:{name:'Al-Kahila Est.',phone:'',phone2:'',addr:'',city:'',country:''}},o);cloudRev=Number.isFinite(+d.rev)?+d.rev:0;cloudDirty=false;cloudConflict=false;booted=true;akPersistLocal(false,cloudRev);setCloudMsg(L('Loaded cloud version','ক্লাউডের সংস্করণ লোড হয়েছে'));shopRender()
  }catch(e){setCloudMsg('✖ '+(e&&e.code||e&&e.message||'error'))}}
 addEventListener('focusout',()=>{if(pendingRemote)setTimeout(()=>{if(pendingRemote&&!busyUI()){pendingRemote=false;shopRender()}},400)});
 addEventListener('online',()=>{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(()=>{if(localSyncMeta.pending)akRegisterBackgroundSync();if(fbUser)akWriteAuth(fbUser).catch(()=>{})}).catch(()=>{});if(fbUser&&cloudDirty){clearTimeout(cloudRetryT);cloudRetryT=setTimeout(()=>{cloudRetryT=null;if(fbRef&&fbUser&&cloudDirty&&!cloudConflict&&!cloudWriting)cloudPushNow()},1200)}});
@@ -5435,12 +5445,12 @@ function ntfScan(){
  if(!NTF.ready||!fbD||!fbUser)return;
  const fresh=[];ntfAll().forEach(r=>{if(!NTF.seen.has(r[0])){NTF.seen.add(r[0]);fresh.push(r)}});
  if(!fresh.length)return;
- const g={};fresh.forEach(r=>{const k=r[1]+'|'+r[3];if(g[k])g[k].amt+=r[2];else g[k]={k:r[1],amt:r[2],d:r[3]}});
- Object.values(g).forEach((e,i)=>ntfSend(e,i))}
+ /* Keep one cloud notification per saved entry so every tap resolves to the exact record. */
+ fresh.forEach((r,i)=>{const sid=r[0].indexOf('sa:')===0?r[0].slice(3):'';ntfSend({k:r[1],amt:r[2],d:r[3],sid,rid:r[0]},i)})}
 function ntfSend(e,i){
  try{
   const ts=Date.now()+i,id='n_'+String(ts).padStart(13,'0')+'_'+Math.random().toString(36).slice(2,6);
-  fbD.collection('shops').doc(id).set({k:e.k,by:meName(),nick:nameOf(meName()),uid:fbUser.uid,amt:Math.round(e.amt*100)/100,d:String(e.d||'').slice(0,80),ts})
+  fbD.collection('shops').doc(id).set({k:e.k,by:meName(),nick:nameOf(meName()),uid:fbUser.uid,amt:Math.round(e.amt*100)/100,d:String(e.d||'').slice(0,80),ts,...(e.sid?{sid:e.sid}:{}),...(e.rid?{rid:e.rid}:{})})
    .then(()=>{NTF.werr='';if(NTF.open)ntfList()}).catch(er=>{NTF.werr=er&&er.code||'error';if(NTF.open)ntfList()})
  }catch(er){NTF.werr='error'}}
 const ntfRk=()=>'ak_ntf_read_'+(fbUser?fbUser.uid:'');
@@ -5481,8 +5491,89 @@ function ntfList(){
  if(!o.length&&!NTF.err)h+=`<div class="np-e">${L('No activity from others yet','এখনো অন্য কারও কোনো এন্ট্রি নেই')}</div>`;
  o.forEach(e=>{
   const k=NTF_K[e.k]||['🔔',e.k||'',e.k||''],nw=(+e.ts||0)>(NTF.hi||0);
-  h+=`<div class="np-i${nw?' nw':''}"><div class="np-r"><span>${k[0]} <b>${esc(e.nick||e.by||'')}</b> · ${L(k[1],k[2])}</span><b class="np-a">${money(e.amt)}</b></div>${e.d?`<div class="np-d">${esc(e.d)}</div>`:''}<div class="np-t">${usrDT(+e.ts)}</div></div>`});
+  h+=`<div class="np-i${nw?' nw':''}" role="button" tabindex="0" style="cursor:pointer" onclick="ntfDetail(${NTF.ev.indexOf(e)})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();ntfDetail(${NTF.ev.indexOf(e)})}"><div class="np-r"><span>${k[0]} <b>${esc(e.nick||e.by||'')}</b> · ${L(k[1],k[2])}</span><b class="np-a">${money(e.amt)}</b></div>${e.d?`<div class="np-d">${esc(e.d)}</div>`:''}<div class="np-t">${usrDT(+e.ts)}</div></div>`});
  $('np_l').innerHTML=h}
+function ntfFind(e){
+  const all=db.sales||[];
+  if(e.sid)return all.find(x=>String(x.id)===String(e.sid));
+  return all.filter(x=>x.by&&nk(x.by)===nk(e.by||'')&&Math.abs((+x.total||0)-(+e.amt||0))<0.01&&(+x.ts||0)<=(+e.ts||0)+3e5).sort((a,b)=>(+b.ts||0)-(+a.ts||0))[0]}
+function ntfSale(n){
+  const e=NTF.ev[n];if(!e)return;const b=ntfFind(e);
+  if(!b)return say(L('Sale not found. It may still be syncing or was deleted.','বিক্রিটা পাওয়া যায়নি। হয়তো এখনো সিঙ্ক হয়নি, বা মুছে ফেলা হয়েছে।'));
+  const its=itemsOf(b),dt=new Date(b.ts),paid=+b.paid||0,dl=dueLeft(b),
+   pays=(b.pays&&b.pays.length?b.pays:(paid>0?[{m:b.pay,a:paid}]:[])).filter(x=>+x.a>0),
+   R=(a,v,x)=>`<div class="row"><span style="color:var(--muted)">${a}</span><b${x?` style="${x}"`:''}>${v}</b></div>`,
+   H=t=>`<div class="sec" style="border-top:1px dashed var(--line);padding-top:10px">${t}</div>`,
+   g={};
+  its.forEach(i=>{const p=(db.products||[]).find(x=>x.id===i.pid),cat=i.cat||(p&&p.cat)||'',name=i.pn||(p&&p.name)||'—',
+    o=g[cat+'|'+name]||(g[cat+'|'+name]={cat,name,q:0,col:{},list:[]}),q=+i.q||0;
+    o.q+=q;const c=i.c||'—';o.col[c]=(o.col[c]||0)+q;o.list.push(i)});
+  const prod=Object.values(g).map(o=>`<div class="it"><div style="min-width:0;flex:1"><b>${esc(o.name)}</b>${o.cat?`<small>${L('Category','ক্যাটাগরি')}: ${esc(o.cat)}</small>`:''}<small>${L('Colours','কালার')}: ${Object.entries(o.col).map(([c,q])=>esc(c)+' '+q+L(' pcs',' পিস')).join(', ')}</small>${o.list.map(i=>`<small>${esc([i.c,i.s].filter(Boolean).join(' / '))} · ${+i.q||0} × ${money(i.price||0)}${+i.disc>0?' · '+L('Discount','ছাড়')+' '+money(i.disc):''} = ${money(i.total!=null?i.total:(+i.q||0)*(+i.price||0))}</small>`).join('')}</div><b style="white-space:nowrap">${o.q}${L(' pcs',' পিস')}</b></div>`).join('');
+  const body=((b.cn||b.cp)?`<div class="sec">${L('Customer','কাস্টমার')}</div>`+(b.cn?R(L('Name','নাম'),esc(b.cn)):'')+(b.cp?R(L('Phone','ফোন'),esc(b.cp)):''):'')
+   +H(L('Sale','বিক্রি'))
+   +R(L('Sold by','বিক্রয়কারী'),esc(nameOf(b.by||e.by||'')))
+   +R(L('Date','তারিখ'),dt.toLocaleDateString('en-GB')+' · '+dt.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',hour12:true}))
+   +H(L('Products','প্রোডাক্ট')+' · '+sum(its,i=>+i.q||0)+L(' pcs',' পিস'))+prod
+   +H(L('Summary','হিসাব'))
+   +R(L('Subtotal','সাবটোটাল'),money(b.sub!=null?b.sub:sum(its,x=>+x.total||0)))
+   +((+b.disc>0)?R(L('Total discount','মোট ছাড়'),money(b.disc)):'')
+   +((+b.bdisc>0)?R(L('Bill discount','বিল ছাড়'),'− '+money(b.bdisc)):'')
+   +((+b.adj)?R(L('Adjustment','অ্যাডজাস্টমেন্ট'),money(b.adj)):'')
+   +R(L('Total','মোট'),money(b.total),'font-size:18px')
+   +R(L('Paid at sale','বিক্রির সময় দিয়েছে'),money(paid))
+   +pays.map(x=>R('&nbsp;&nbsp;'+esc(payName(x.m)),money(x.a))).join('')
+   +R(L('Due now','এখন বাকি'),money(dl),dl>0?'color:var(--err)':'');
+  $('ntfPop').classList.remove('on');NTF.open=false;
+  $('mdl').innerHTML=`<div class="mb bdq ntfb"><div class="bdq-h"><b>${esc(saleNo(b))}${b.memo?' · #'+esc(b.memo):''}</b><button class="bdq-x" onclick="ntfBack()" aria-label="${L('Close','বন্ধ')}">×</button></div><div class="bdq-b">${body}</div></div>`;
+  $('mdl').onclick=ev=>{if(ev.target===$('mdl')&&$('mdl').querySelector('.ntfb'))ntfBack();else if(ev.target===$('mdl')&&$('mdl').querySelector('.bdq'))closeM()};
+  $('mdl').classList.add('on')}
+function ntfRecord(e){
+ const rid=String(e.rid||'');if(!rid)return null;const a=rid.split(':'),id=a.slice(1).join(':');
+ if(a[0]==='sa')return ntfFind(e);
+ if(a[0]==='or')return (db.orders||[]).find(x=>String(x.id)===id);
+ if(a[0]==='op'){const z=id.split(':'),oid=z.shift(),pid=z.join(':');const o=(db.orders||[]).find(x=>String(x.id)===oid);return o?{order:o,payment:(o.payments||[]).find(x=>String(x.id)===pid)}:null}
+ if(a[0]==='du')return (db.dues||[]).find(x=>String(x.id)===id);
+ if(a[0]==='ol')return (db.olds||[]).find(x=>String(x.id)===id);
+ if(a[0]==='wa')return (db.waives||[]).find(x=>String(x.id)===id);
+ if(a[0]==='ex'){const ts=+(a[1]||0);return (db.exp||[]).find(x=>+x.ts===ts)}
+ if(a[0]==='lt'){const z=id.split(':'),ts=+z.pop(),pid=z.join(':');const p=(db.products||[]).find(x=>String(x.id)===pid);return p?{product:p,lot:(p.lots||[]).find(x=>+x.ts===ts)}:null}
+ if(a[0]==='sr')return (db.sret||[]).find(x=>String(x.id)===id);
+ if(a[0]==='pr')return (db.pret||[]).find(x=>String(x.id)===id);
+ if(a[0]==='sp')return (db.spay||[]).find(x=>String(x.id)===id);
+ if(a[0]==='dm')return (db.dmove||[]).find(x=>String(x.id)===id);
+ return null}
+function ntfDetail(n){
+ const e=NTF.ev[n];if(!e)return;
+ if(e.k==='sale'||e.k==='deliv')return ntfSale(n);
+ const x=ntfRecord(e);if(!x)return say(L('Entry details are not available. It may still be syncing or the entry was deleted.','এন্ট্রির বিস্তারিত পাওয়া যাচ্ছে না। হয়তো এখনো সিঙ্ক হয়নি অথবা এন্ট্রিটি মুছে ফেলা হয়েছে।'));
+ const R=(a,v,st)=>`<div class="row"><span style="color:var(--muted)">${a}</span><b${st?` style="${st}"`:''}>${v}</b></div>`,H=t=>`<div class="sec" style="border-top:1px dashed var(--line);padding-top:10px">${t}</div>`,dt=t=>t?new Date(+t).toLocaleDateString('en-GB')+' · '+new Date(+t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',hour12:true}):'—',note=t=>t?R(L('Note','নোট'),esc(t)):'';
+ const pay=(method,amount,split)=>{let ps=['cash','sebaka','split'].includes(method)?MP(method,+amount||0,split||0):[{m:method||'—',a:+amount||0}];return ps.filter(z=>+z.a>0).map(z=>R(esc(payName(z.m)),money(z.a))).join('')};
+ let title='',body='',ts=+e.ts||Date.now();
+ if(e.k==='order'){
+  const o=x,its=o.items||[];title=L('Order details','অর্ডারের বিস্তারিত');body=H(L('Customer / order','কাস্টমার / অর্ডার'))+R(L('Customer','কাস্টমার'),esc(o.n||o.ph||'—'))+(o.ph?R(L('Phone','ফোন'),esc(o.ph)):'')+R(L('Order status','অর্ডারের অবস্থা'),esc(o.status||'—'))+R(L('Created by','এন্ট্রি করেছেন'),esc(nameOf(o.by||e.by||'')))+R(L('Date','তারিখ'),dt(o.ts))+H(L('Products','প্রোডাক্ট'))+its.map(i=>`<div class="it"><div style="flex:1;min-width:0"><b>${esc(i.pn||'—')}</b><small>${+i.q||0}${L(' pcs',' পিস')} × ${money(i.pr||0)}</small></div><b>${money((+i.q||0)*(+i.pr||0))}</b></div>`).join('')+H(L('Payment summary','পেমেন্টের হিসাব'))+R(L('Total','মোট'),money(o.total))+R(L('Advance paid','অগ্রিম'),money((o.advEntry&&o.advEntry.amount)||o.adv||0))+pay((o.advEntry&&o.advEntry.pay)||o.advPay||'cash',(o.advEntry&&o.advEntry.amount)||o.adv||0,(o.advEntry&&o.advEntry.split)||o.advSplit||0)+((o.payments||[]).map(p=>pay(p.pay,p.amount,p.split)).join(''))+R(L('Remaining due','এখন বাকি'),money(orderDue(o)),orderDue(o)>0?'color:var(--err)':'')+note(o.memo);
+ }else if(e.k==='opay'){
+  const o=x.order,p=x.payment;if(!p)return say(L('Payment details not found.','পেমেন্টের বিস্তারিত পাওয়া যায়নি।'));title=L('Order payment details','অর্ডারের পেমেন্টের বিস্তারিত');body=H(L('Order','অর্ডার'))+R(L('Customer','কাস্টমার'),esc(o.n||o.ph||'—'))+R(L('Order total','অর্ডারের মোট'),money(o.total))+R(L('Payment date','পেমেন্টের তারিখ'),dt(p.ts))+R(L('Received by','টাকা নিয়েছেন'),esc(nameOf(p.by||e.by||'')))+H(L('This payment','এই পেমেন্ট'))+R(L('Amount received','আদায়'),money(p.amount))+pay(p.pay,p.amount,p.split)+R(L('Total paid so far','এ পর্যন্ত মোট জমা'),money((o.adv||0)+sum(o.payments||[],z=>+z.amount||0)))+R(L('Remaining due','এখন বাকি'),money(orderDue(o)),orderDue(o)>0?'color:var(--err)':'');
+ }else if(e.k==='due'){
+  title=L('Due collection details','বাকি আদায়ের বিস্তারিত');body=H(L('Customer','কাস্টমার'))+R(L('Name','নাম'),esc(x.cn||x.ph||'—'))+(x.ph?R(L('Phone','ফোন'),esc(x.ph)):'')+R(L('Collected by','আদায় করেছেন'),esc(nameOf(x.by||e.by||'')))+R(L('Date','তারিখ'),dt(x.ts))+H(L('Payment','পেমেন্ট'))+R(L('Amount received','আদায়ের পরিমাণ'),money(x.amt))+pay(x.pay,x.amt,0)+note(x.note)+((x.allocs||[]).length?H(L('Applied to bills','যেসব বিলে সমন্বয় হয়েছে'))+(x.allocs||[]).map(a=>{const b=(db.sales||[]).find(z=>String(z.id)===String(a.sid));return R(b?saleNo(b):L('Sales bill','বিক্রির বিল'),money(a.a))}).join(''):'');
+ }else if(e.k==='old'){
+  title=L('Old due details','পুরনো বাকি যোগের বিস্তারিত');const collected=colOf('o'+x.id),waived=waOf('o'+x.id),left=Math.max(0,(+x.amt||0)-collected-waived);body=H(L('Customer','কাস্টমার'))+R(L('Name','নাম'),esc(x.cn||'—'))+(x.cp?R(L('Phone','ফোন'),esc(x.cp)):'')+R(L('Added by','যোগ করেছেন'),esc(nameOf(x.by||e.by||'')))+R(L('Due date','বাকির তারিখ'),dt(x.ts))+H(L('Due summary','বাকির হিসাব'))+R(L('Original due','মূল বাকি'),money(x.amt))+R(L('Collected','আদায় হয়েছে'),money(collected))+R(L('Waived','মাফ হয়েছে'),money(waived))+R(L('Remaining due','এখন বাকি'),money(left),left>0?'color:var(--err)':'')+note(x.note);
+ }else if(e.k==='waive'){
+  title=L('Due waiver details','বাকি মাফের বিস্তারিত');body=H(L('Customer','কাস্টমার'))+R(L('Name','নাম'),esc(x.cn||x.ph||'—'))+(x.ph?R(L('Phone','ফোন'),esc(x.ph)):'')+R(L('Approved by','মাফ করেছেন'),esc(nameOf(x.by||e.by||'')))+R(L('Date','তারিখ'),dt(x.ts))+H(L('Waiver','মাফের হিসাব'))+R(L('Amount waived','মাফের পরিমাণ'),money(x.amt))+note(x.note)+((x.allocs||[]).length?H(L('Applied to bills','যেসব বিলে সমন্বয় হয়েছে'))+x.allocs.map(a=>{const b=(db.sales||[]).find(z=>String(z.id)===String(a.sid));return R(b?saleNo(b):L('Sales bill','বিক্রির বিল'),money(a.a))}).join(''):'');
+ }else if(e.k==='exp'){
+  title=L('Expense details','খরচের বিস্তারিত');body=H(L('Expense','খরচ'))+R(L('Category','ক্যাটাগরি'),esc(exName(x.type)))+R(L('Date','তারিখ'),dt(x.ts))+R(L('Added by','যোগ করেছেন'),esc(nameOf(x.by||e.by||'')))+H(L('Payment','পেমেন্ট'))+R(L('Amount','পরিমাণ'),money(sum((db.exp||[]).filter(z=>z.type===x.type&&(z.note||'')===(x.note||'')&&nk(z.by||'')===nk(x.by||'')&&Math.abs((+z.ts||0)-(+x.ts||0))<=10),z=>+z.amt||0)))+((db.exp||[]).filter(z=>z.type===x.type&&(z.note||'')===(x.note||'')&&nk(z.by||'')===nk(x.by||'')&&Math.abs((+z.ts||0)-(+x.ts||0))<=10).map(z=>R(esc(payName(z.pay)),money(z.amt))).join(''))+note(x.note);
+ }else if(e.k==='stock'){
+  const p=x.product,l=x.lot;title=L('Stock addition details','স্টক যোগের বিস্তারিত');const variants=(l.cols||[]).map(v=>Object.entries(v.z||{}).map(([sz,q])=>R([v.c,sz].filter(Boolean).map(esc).join(' / '),String(q||0)+L(' pcs',' পিস'))).join('')).join('');body=H(L('Product','পণ্য'))+R(L('Category','ক্যাটাগরি'),esc(p.cat||'—'))+R(L('Product name','পণ্যের নাম'),esc(p.name||'—'))+R(L('Added by','যোগ করেছেন'),esc(nameOf(l.by||e.by||'')))+R(L('Date','তারিখ'),dt(l.ts))+H(L('Stock','স্টক'))+R(L('Quantity added','যোগ হয়েছে'),String(l.q||0)+L(' pcs',' পিস'))+variants+R(L('Purchase cost / unit','প্রতি পিস ক্রয়মূল্য'),money(l.buy||0))+R(L('Selling price / unit','প্রতি পিস বিক্রয়মূল্য'),money(l.sell||p.sell||0))+(l.sup?R(L('Supplier','সাপ্লায়ার'),esc(l.sup)):'');
+ }else if(e.k==='sret'){
+  title=L('Sales return details','বিক্রির পণ্য ফেরতের বিস্তারিত');body=H(L('Return','ফেরত'))+R(L('Original sale','মূল বিক্রি'),esc(x.sn||'—'))+R(L('Customer','কাস্টমার'),esc(x.cn||x.cp||'—'))+R(L('Returned by','ফেরত এন্ট্রি করেছেন'),esc(nameOf(x.by||e.by||'')))+R(L('Date','তারিখ'),dt(x.ts))+H(L('Returned products','ফেরত পণ্য'))+(x.items||[]).map(i=>`<div class="it"><div style="flex:1"><b>${esc(i.pn||'—')}</b><small>${esc([i.c,i.s].filter(Boolean).join(' / '))} · ${+i.q||0}${L(' pcs',' পিস')}</small></div><b>${money(i.amt||0)}</b></div>`).join('')+H(L('Refund / adjustment','ফেরত / সমন্বয়'))+R(L('Return total','মোট ফেরত মূল্য'),money(x.total))+R(L('Reduced from due','বাকি থেকে কমেছে'),money(x.credit||0))+R(L('Cash refunded','নগদ ফেরত'),money(x.cashOut||0))+R(L('Sebaka refunded','সেবাকা ফেরত'),money(x.sebOut||0))+R(L('Bank / transfer refunded','ব্যাংক / ট্রান্সফার ফেরত'),money(x.bankOut||0))+note(x.note);
+ }else if(e.k==='pret'){
+  title=L('Purchase return details','পারচেজ রিটার্নের বিস্তারিত');body=H(L('Supplier','সাপ্লায়ার'))+R(L('Supplier name','সাপ্লায়ারের নাম'),esc(x.sup||'—'))+R(L('Product','পণ্য'),esc(x.pn||'—'))+R(L('Returned by','ফেরত এন্ট্রি করেছেন'),esc(nameOf(x.by||e.by||'')))+R(L('Date','তারিখ'),dt(x.ts))+H(L('Returned variants','ফেরত ভ্যারিয়েন্ট'))+(x.items||[]).map(i=>R([i.c,i.s].filter(Boolean).map(esc).join(' / '),String(i.q||0)+L(' pcs',' পিস'))).join('')+H(L('Amount','টাকার হিসাব'))+R(L('Quantity','পরিমাণ'),String(x.q||0)+L(' pcs',' পিস'))+R(L('Rate per piece','প্রতি পিস দর'),money(x.rate||0))+R(L('Total return value','মোট ফেরত মূল্য'),money(x.amt||0))+note(x.note);
+ }else if(e.k==='spay'){
+  title=L('Supplier payment details','সাপ্লায়ার পেমেন্টের বিস্তারিত');body=H(L('Supplier','সাপ্লায়ার'))+R(L('Supplier name','সাপ্লায়ারের নাম'),esc(x.sup||'—'))+R(L('Paid by','পেমেন্ট করেছেন'),esc(nameOf(x.by||e.by||'')))+R(L('Date','তারিখ'),dt(x.ts))+H(L('Payment breakdown','পেমেন্টের হিসাব'))+R(L('Total paid','মোট পরিশোধ'),money(x.amt))+pay(x.pay,x.amt,x.split)+note(x.note);
+ }else if(e.k==='dmove'){
+  title=L('Drawer entry details','ড্রয়ার লেনদেনের বিস্তারিত');body=H(L('Drawer transaction','ড্রয়ার লেনদেন'))+R(L('Type','ধরন'),esc(dmWhy(x.type,x.why)))+R(L('Entered by','এন্ট্রি করেছেন'),esc(nameOf(x.by||e.by||'')))+R(L('Date','তারিখ'),dt(x.ts))+R(L('Amount','পরিমাণ'),money(x.amt),x.type==='out'?'color:var(--err)':'')+note(x.note);
+ }else return say(L('Details are not available for this notification.','এই নোটিফিকেশনের বিস্তারিত পাওয়া যায়নি।'));
+ $('ntfPop').classList.remove('on');NTF.open=false;$('mdl').innerHTML=`<div class="mb bdq ntfb"><div class="bdq-h"><b>${esc(title)}</b><button class="bdq-x" onclick="ntfBack()" aria-label="${L('Close','বন্ধ')}">×</button></div><div class="bdq-b">${body}</div></div>`;$('mdl').onclick=ev=>{if(ev.target===$('mdl')&&$('mdl').querySelector('.ntfb'))ntfBack()};$('mdl').classList.add('on')}
+function ntfBack(){closeM();NTF.open=true;$('ntfPop').classList.add('on');ntfList()}
 function ntfOpen(){NTF.hi=NTF.read||0;NTF.open=true;$('ntfPop').classList.add('on');ntfPaint(false)}
 function ntfClose(){NTF.open=false;$('ntfPop').classList.remove('on');ntfPaint(false)}
 addEventListener('hashchange',route);
