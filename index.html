@@ -3699,10 +3699,10 @@ function flLots(){db.factoryLots=Array.isArray(db.factoryLots)?db.factoryLots:[]
 function flKey(k){return k==='product'?'factoryLotProducts':'factoryLotCodes'}
 function rollCol(m,r){return String((r&&r.color)||m.color||'').trim()}
 function flIsDesign(x){return x.item==='design'||(x.item!=='fabric'&&x.item!=='main'&&String(x.category||'').trim()===FM_CAT_EXTRA)}
-function flGroups(mode){const g={};(db.factoryMaterials||[]).filter(x=>x.type==='fabric'&&flOwns(x)&&(mode==='extra'?flIsDesign(x):mode==='main'?!flIsDesign(x):true)).forEach(x=>{(x.rolls||[]).forEach(r=>{const col=rollCol(x,r),k=[x.name,x.category,col].map(s=>String(s||'').trim()).join('|');const o=g[k]=g[k]||{k,name:x.name||'',category:x.category||'',color:col,rolls:0,meters:0};const m=+r.remaining||0;if(m>0){o.rolls++;o.meters+=m}})});return Object.values(g).filter(o=>o.rolls>0).sort((a,b)=>(a.name+a.color).localeCompare(b.name+b.color,undefined,{numeric:true}))}
+function flGroups(mode){const g={};(db.factoryMaterials||[]).filter(x=>x.type==='fabric'&&flOwns(x)&&(mode==='extra'?flIsDesign(x):mode==='main'?!flIsDesign(x):true)).forEach(x=>{(x.rolls||[]).forEach(r=>{const col=rollCol(x,r),k=[x.name,x.category,col].map(s=>String(s||'').trim()).join('|');const o=g[k]=g[k]||{k,name:x.name||'',category:x.category||'',color:col,rolls:0,meters:0,lm:0};const m=+r.remaining||0;if(m>0){if(r.loose)o.lm+=m;else o.rolls++;o.meters+=m}})});return Object.values(g).filter(o=>o.meters>0).sort((a,b)=>(a.name+a.color).localeCompare(b.name+b.color,undefined,{numeric:true}))}
 function flFabGroups(mode){const f={};flGroups(mode).forEach(o=>{const k=o.name+'|'+o.category;(f[k]=f[k]||{fk:k,name:o.name,category:o.category,cols:[]}).cols.push(o)});return Object.values(f)}
 function flRes(k){let r=0,m=0;const cs=flScope();flLots().forEach(l=>{if(l.status!=='selected'&&l.status!=='ready'||l.id===(window._flD||{}).editId)return;const ls=flLotScope(l);if(ls!==null&&ls!==cs)return;(l.main||[]).forEach(x=>{if(x.k!==k)return;if(x.byM)m+=+x.meters||0;else r+=+x.rolls||0});(l.extra||[]).forEach(x=>{if(x.k!==k)return;if(x.byR)r+=+x.rolls||0;else m+=+x.meters||0})});return{rolls:r,meters:+m.toFixed(2)}}
-function flAvailD(g,mode){const r=flRes(g.k),avg=g.rolls?g.meters/g.rolls:0,d=FD(),dm=d.main.find(x=>x.k===g.k);let rolls=Math.max(0,g.rolls-r.rolls-(avg>0&&r.meters>0?Math.ceil(r.meters/avg-1e-9):0)),meters=g.meters-r.meters-r.rolls*avg;if(mode==='extra'&&dm){meters-=dm.byM?(+dm.meters||0):(dm.rolls||0)*avg;rolls=Math.max(0,rolls-(dm.byM?Math.ceil((+dm.meters||0)/(avg||1)-1e-9):(dm.rolls||0)))}return{rolls,meters:Math.max(0,+meters.toFixed(2)),res:r}}
+function flAvailD(g,mode){const r=flRes(g.k),avg=g.rolls?(g.meters-(g.lm||0))/g.rolls:0,d=FD(),dm=d.main.find(x=>x.k===g.k);let rolls=Math.max(0,g.rolls-r.rolls-(avg>0&&r.meters>0?Math.ceil(r.meters/avg-1e-9):0)),meters=g.meters-r.meters-r.rolls*avg;if(mode==='extra'&&dm){meters-=dm.byM?(+dm.meters||0):(dm.rolls||0)*avg;rolls=Math.max(0,rolls-(dm.byM?Math.ceil((+dm.meters||0)/(avg||1)-1e-9):(dm.rolls||0)))}return{rolls,meters:Math.max(0,+meters.toFixed(2)),res:r}}
 function flAccAvail(x){let r=0;flLots().forEach(l=>{if((l.status==='selected'||l.status==='ready')&&l.id!==(window._flD||{}).editId)(l.acc||[]).forEach(a=>{if(a.id===x.id)r+=+a.qty||0})});return Math.max(0,+((+x.qty||0)-r).toFixed(4))}
 function flSrcName(k){const s=FL_SRC.find(x=>x[0]===k);return s?L(s[1],s[2]):''}
 function flFabName(x){return esc(x.name)+(x.category||x.color?' <small>· '+esc([x.category,x.color].filter(Boolean).join(' · '))+'</small>':'')}
@@ -3803,6 +3803,7 @@ function flSumA(d){const c=flCosts(d);
   return (c.e>0?R(L('Pieces','পিস'),c.e+' '+pcs):`<div class="muted" style="font-size:13.5px">${L('Enter the piece count to see the cost per piece.','প্রতি পিসের খরচ দেখতে পিস সংখ্যা দিন।')}</div>`)
    +(c.shop?P(L('Fabric cost','ফেব্রিক কস্ট'),c.fab)+P(L('Design fabric & item cost','ডিজাইন ফেব্রিক অ্যান্ড আইটেম কস্ট'),c.des):'')
    +(c.alloc>0?P(L('Material allocation cost','বরাদ্দকৃত মালামালের খরচ'),c.alloc):'')+c.op.map(o=>P(L(o.c.se,o.c.sb),o.v)).join('')
+  +(()=>{const w=c.op.filter(o=>o.c.k!=='cry'),t=w.reduce((n,o)=>n+o.v,0);return t>0?`<div style="font-size:13px;font-weight:700;margin-top:10px">${L('Factory charge','ফ্যাক্টরি চার্জ')}: ${w.map(o=>L(o.c.se,o.c.sb)).join(' + ')}</div><div style="display:flex;gap:10px;margin-top:6px">${flTile(L('Total factory charge','মোট ফ্যাক্টরি চার্জ'),money(t),'#FFF0C2','#6B4E00','#F2D675')}${flTile(L('Factory charge per piece','প্রতি পিস ফ্যাক্টরি চার্জ'),c.e>0?money(+(t/c.e).toFixed(2)):'—','#FFF0C2','#6B4E00','#F2D675')}</div>`:''})()
    +`<div style="display:flex;gap:10px;margin-top:10px">${flTile(L('Whole lot cost','পুরা লটের কস্ট'),money(c.tot),'linear-gradient(135deg,#DDF5E8,#B4E5CB)','#0B5A3F','#8FD3B2')}${flTile(L('Cost per piece','প্রতি পিসের কস্ট'),c.e>0?money(c.unit):'—','linear-gradient(135deg,#E1EDFF,#B8D3FF)','#123F8C','#93B8F5')}</div>`}
 function flSumB(d){const c=flCosts(d),pcs=L('pcs','পিস'),rate=Number(d.sellRate)||0;
  const pos=c.profit>=0,pc=pos?'#0B6B48':'#A3261B',pbg=pos?'linear-gradient(135deg,#D2F7E4,#8FE0B9)':'linear-gradient(135deg,#FFE1DC,#FFB3A8)',pbd=pos?'#6FCB9F':'#F09A8E';
@@ -3895,20 +3896,20 @@ function gsPop(ctx){const o=ctx==='fq'?FD():flSzTarget();if(!o)return;const s=o.
 function gsTog(ctx,k){const o=ctx==='fq'?FD():flSzTarget();if(!o)return;o.gsel=Array.isArray(o.gsel)?o.gsel:[];const i=o.gsel.indexOf(k);if(i<0)o.gsel.push(k);else o.gsel.splice(i,1);if(ctx!=='fq'&&fz.t!=='fl')sv();gsPop(ctx)}
 function gsDone(ctx){if(ctx==='fq'){fq.g=null;fqRender()}else{fz.g=null;flSzRender()}}
 function gsBtn(ctx,o){const n=gsList(o).length;return `<div style="display:flex;justify-content:flex-end;margin:0 0 10px"><button type="button" class="pkc${n?' on':''}" style="font-size:13px;padding:5px 12px;min-width:0" onclick="gsPop('${ctx}')">S – XXL${n?' ('+n+')':''}</button></div>`}
-function gsRows(ctx,o,u,cnt){return `<div class="pkn">${gsList(o).map(k=>`<button type="button" class="pkc" onclick="${ctx==='fq'?'fqG':'flSzG'}('${k}')">${k} <small>${L(GSZ_N[k][0],GSZ_N[k][1])}</small>${cnt(k)?' <b>✓ '+cnt(k)+'</b>':''}</button>`).join('')}</div>`}
+function gsRows(ctx,o,u,cnt){return `<div class="pkn">${gsList(o).map(k=>`<button type="button" class="pkc${(ctx==='fq'?fq.g:fz.g)===k?' on':''}" onclick="${ctx==='fq'?'fqG':'flSzG'}('${k}')">${k} <small>${L(GSZ_N[k][0],GSZ_N[k][1])}</small>${cnt(k)?' <b>✓ '+cnt(k)+'</b>':''}</button>`).join('')}</div>`}
 let fz={t:'fl',u:null,h:false};
 function flSzRank(x){x=gsBase(x);return x.includes('meter')?1:x.includes('inch')?2:0}
 function flSzSort(a,b){const ga=GSZ.indexOf(gsOf(a)),gb=GSZ.indexOf(gsOf(b));if(ga!==gb)return ga<0?-1:gb<0?1:ga-gb;const A=gsBase(a),B=gsBase(b);return flSzRank(A)-flSzRank(B)||(parseFloat(A)-parseFloat(B))}
 function flSzTarget(){return fz.t==='fl'?FD():flLots().find(z=>z.id===fz.t)}
 function flSzList(){const o=flSzTarget();if(!o)return [];o.sizes=(o.sizes||[]).map(String);return o.sizes}
 function flSzLabel(u,v){return u==='cm'?String(v):v+(u==='m'?' meter':' inch')}
-function flSzVals(u,h){if(u==='cm')return SZ.slice();const lo=u==='m'?1:10,hi=u==='m'?5:64,n=hi-lo+1;return Array.from({length:h?n-1:n},(_,i)=>h?lo+i+0.5:lo+i)}
+function flSzVals(u,h){if(u==='cm')return SZ.slice();if(u==='i')return Array.from({length:h?61:62},(_,i)=>5+i+(h?.5:0)).filter(v=>h||v<=10||v>=60||v%2===0);const lo=u==='m'?1:10,hi=u==='m'?5:64,n=hi-lo+1;return Array.from({length:h?n-1:n},(_,i)=>h?lo+i+0.5:lo+i)}
 function flSizes(){fz={t:'fl',u:null,h:false};flSzRender();$('mdl').classList.add('on')}
 function flSzUnit(u){fz.u=u;fz.h=false;fz.g=null;flSzRender()}
 function flSzG(g){fz.g=g;flSzRender()}
 function flSzLabs(){return flSzVals(fz.u,fz.h).map(v=>(fz.g?fz.g+' · ':'')+flSzLabel(fz.u,v))}
 function flSzHalf(){fz.h=!fz.h;flSzRender()}
-function flSzBack(){if(fz.u&&fz.g)fz.g=null;else fz.u=null;flSzRender()}
+function flSzBack(){fz.u=null;fz.g=null;flSzRender()}
 function flSzDone(){closeM();factoryRender()}
 function flSzTog(i){const u=fz.u,l=flSzLabs()[i];if(l==null)return;const o=flSzTarget();if(!o)return;const s=flSzList(),k=s.indexOf(l);
  if(k<0)s.push(l);else{s.splice(k,1);if(fz.t!=='fl')Object.values(o.cutDraft||{}).forEach(x=>delete x[l])}
@@ -3923,9 +3924,9 @@ function flSzBlock(i,x){const k=flZKeys(x);return `<div class="fl-szb">${k.lengt
 let fq={i:0,u:null,h:false,sel:null,n:1,D:{},list:[]};
 function fqEnt(){return FD().main[fq.i]}
 function fqOpen(i){fq={i,u:null,h:false,sel:null,n:1,D:{},list:[]};fqRender();$('mdl').classList.add('on')}
-function fqUnit(u){fq.u=u;fq.g=null;fq.h=false;fq.sel=null;fq.n=1;fq.D={};fqRender()}
+function fqUnit(u){fq.u=u;fq.g=null;fq.h=false;fq.sel=null;fq.n=1;fqRender()}
 function fqG(g){fq.g=g;fq.sel=null;fq.n=1;fqRender()}
-function fqBack(){if(fq.u&&fq.g){fq.g=null;fq.sel=null}else{fq.u=null;fq.D={};fq.sel=null}fqRender()}
+function fqBack(){fq.u=null;fq.g=null;fq.sel=null;fqRender()}
 function fqHalf(){fq.h=!fq.h;fq.sel=null;fqRender()}
 function fqPick(i){fq.sel=fq.list[i];fq.n=1;fqRender()}
 function fqN(d){fq.n=Math.max(1,fq.n+d);fqRender()}
@@ -3941,12 +3942,10 @@ function fqRender(){const x=fqEnt(),m=$('mdl');if(!x){closeM();return}
  const have=flZKeys(x).length?`<div class="pkd" style="margin-top:14px">${flZKeys(x).map(k=>`<span class="pkdc">${esc(szShort(k))}: <b>${z[k]}</b> ${L('pcs','পিস')}<button type="button" onclick="fqRemove('${k}')" aria-label="${L('Remove','মুছুন')}">${PKX}</button></span>`).join('')}</div><div style="margin-top:8px;font-weight:800">${L('Total','মোট')}: ${flZTot(x)} ${L('pcs','পিস')}</div>`:'';
  let h;
  if(!u){h=`<div class="mb pkm"><div class="pkh"><h3 style="flex:1">${ttl}</h3>${X}</div>${gsBtn('fq',o)}<div class="fl-info">${L('Select size type','সাইজের ধরন বাছুন')}</div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">${['cm','m','i'].map(a=>`<button type="button" class="pkbtn" style="aspect-ratio:1/1;width:100%;min-width:0;margin:0;padding:6px" onclick="fqUnit('${a}')">${L(FZU[a][0],FZU[a][1])}</button>`).join('')}</div>${have}</div>`}
- else if(gl.length&&!fq.g){const cnt=k=>[...Object.keys(fq.D),...Object.keys(z)].filter(q=>gsOf(q)===k).length;
-  h=`<div class="mb pkm"><div class="pkh"><button type="button" class="pkx" onclick="fqBack()" aria-label="${L('Back','পেছনে')}">←</button><h3 style="flex:1">${esc(x.color||x.name)} – ${L(FZU[u][0],FZU[u][1])}</h3>${X}</div><div class="fl-info">${L('Choose a size','সাইজ বাছুন')}</div>${gsRows('fq',o,u,cnt)}${have}<button type="button" class="pkbtn" style="width:100%;margin-top:16px" onclick="fqCommit()">${L('Add','যোগ')}</button></div>`}
- else{fq.list=flSzVals(u,fq.h).map(v=>(fq.g?fq.g+' · ':'')+flSzLabel(u,v));const D=fq.D;
+ else{if(gl.length&&!gl.includes(fq.g))fq.g=gl[0];if(!gl.length)fq.g=null;fq.list=flSzVals(u,fq.h).map(v=>(fq.g?fq.g+' · ':'')+flSzLabel(u,v));const D=fq.D;
   const grid=fq.list.map((l,i)=>{const n=(D[l]||0)+(z[l]||0),b=gsBase(l);return `<button type="button" class="pkc${l===fq.sel?' on':''}" onclick="fqPick(${i})">${esc(u==='cm'?b:b.split(' ')[0])}${n?' <b>✓ '+n+'</b>':''}</button>`}).join('');
   const ent=Object.keys(D).sort(flSzSort).map(k=>`<span class="pkdc">${esc(szDisp(k))}: <b>${D[k]}</b> ${L('pcs','পিস')}<button type="button" onclick="fqDel('${k}')" aria-label="${L('Remove','মুছুন')}">${PKX}</button></span>`).join('');
-  h=`<div class="mb pkm"><div class="pkh"><button type="button" class="pkx" onclick="fqBack()" aria-label="${L('Back','পেছনে')}">←</button><h3 style="flex:1">${esc(x.color||x.name)} – ${fq.g?fq.g+' · ':''}${L(FZU[u][0],FZU[u][1])}</h3>${X}</div>${u!=='cm'?`<div class="pkn" style="margin-bottom:12px"><button type="button" class="pkc${fq.h?' on':''}" onclick="fqHalf()">½ ${L('Half sizes','আধা সাইজ')}</button></div>`:''}<div class="pkn">${grid}</div>${fq.sel?`<div class="pkst"><span>${esc(szDisp(fq.sel))}</span><button type="button" class="pkc" onclick="fqN(-1)" aria-label="-1">−</button><b>${fq.n}</b><button type="button" class="pkc" onclick="fqN(1)" aria-label="+1">+</button><button type="button" class="pkbtn sm" onclick="fqAdd()">${L('Add','যোগ')}</button></div>`:''}${ent?`<div class="pkd">${ent}</div>`:''}<button type="button" class="pkbtn" style="width:100%;margin-top:16px" onclick="fqCommit()">${L('Add','যোগ')}</button></div>`}
+  h=`<div class="mb pkm"><div class="pkh"><button type="button" class="pkx" onclick="fqBack()" aria-label="${L('Back','পেছনে')}">←</button><h3 style="flex:1">${esc(x.color||x.name)} – ${L(FZU[u][0],FZU[u][1])}</h3>${X}</div>${gl.length?gsRows('fq',o,u,k=>[...Object.keys(D),...Object.keys(z)].filter(q=>gsOf(q)===k).length)+'<div class="fl-info">'+L('Choose a size','সাইজ বাছুন')+'</div>':''}${u!=='cm'?`<div class="pkn" style="margin-bottom:12px"><button type="button" class="pkc${fq.h?' on':''}" onclick="fqHalf()">½ ${L('Half sizes','আধা সাইজ')}</button></div>`:''}<div class="pkn">${grid}</div>${fq.sel?`<div class="pkst"><span>${esc(szDisp(fq.sel))}</span><button type="button" class="pkc" onclick="fqN(-1)" aria-label="-1">−</button><b>${fq.n}</b><button type="button" class="pkc" onclick="fqN(1)" aria-label="+1">+</button><button type="button" class="pkbtn sm" onclick="fqAdd()">${L('Add','যোগ')}</button></div>`:''}${ent?`<div class="pkd">${ent}</div>`:''}<button type="button" class="pkbtn" style="width:100%;margin-top:16px" onclick="fqCommit()">${L('Add','যোগ')}</button></div>`}
  m.innerHTML=h;const nb=m.querySelector('.pkm');if(nb)nb.scrollTop=st}
 function flSzRender(){const m=$('mdl'),ob=m.querySelector('.pkm'),st=ob?ob.scrollTop:0,sel=flSzList(),u=fz.u,o=flSzTarget(),gl=gsList(o);
  const X=`<button type="button" class="pkx" onclick="closeM();factoryRender()" aria-label="${L('Close','বন্ধ করুন')}">${PKX}</button>`;
@@ -3954,10 +3953,8 @@ function flSzRender(){const m=$('mdl'),ob=m.querySelector('.pkm'),st=ob?ob.scrol
  const done=`<button type="button" class="pkbtn" style="width:100%;margin-top:16px" onclick="flSzDone()">${L('Done','ঠিক আছে')}${sel.length?' ('+sel.length+')':''}</button>`;
  let h;
  if(!u){h=`<div class="mb pkm"><div class="pkh"><h3 style="flex:1">${L('Select size type','সাইজের ধরন বাছুন')}</h3>${X}</div>${gsBtn('fz',o)}<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:6px">${['cm','m','i'].map(x=>`<button type="button" class="pkbtn" style="aspect-ratio:1/1;width:100%;min-width:0;margin:0;padding:6px" onclick="flSzUnit('${x}')">${L(FZU[x][0],FZU[x][1])}</button>`).join('')}</div>${chips}${done}</div>`}
- else if(gl.length&&!fz.g){const cnt=k=>sel.filter(q=>gsOf(q)===k).length;
-  h=`<div class="mb pkm"><div class="pkh"><button type="button" class="pkx" onclick="flSzBack()" aria-label="${L('Back','পেছনে')}">←</button><h3 style="flex:1">${L(FZU[u][0],FZU[u][1])}</h3>${X}</div><div class="fl-info">${L('Choose a size','সাইজ বাছুন')}</div>${gsRows('fz',o,u,cnt)}${chips}${done}</div>`}
- else{const labs=flSzLabs();
-  h=`<div class="mb pkm"><div class="pkh"><button type="button" class="pkx" onclick="flSzBack()" aria-label="${L('Back','পেছনে')}">←</button><h3 style="flex:1">${fz.g?fz.g+' · ':''}${L(FZU[u][0],FZU[u][1])}</h3>${X}</div>${u!=='cm'?`<div class="pkn" style="margin-bottom:12px"><button type="button" class="pkc${fz.h?' on':''}" onclick="flSzHalf()">½ ${L('Half sizes','আধা সাইজ')}</button></div>`:''}<div class="pkn">${labs.map((l,i)=>{const b=gsBase(l);return `<button type="button" class="pkc${sel.includes(l)?' on':''}" onclick="flSzTog(${i})">${esc(u==='cm'?b:b.split(' ')[0])}</button>`}).join('')}</div>${chips}${done}</div>`}
+ else{if(gl.length&&!gl.includes(fz.g))fz.g=gl[0];if(!gl.length)fz.g=null;const labs=flSzLabs();
+  h=`<div class="mb pkm"><div class="pkh"><button type="button" class="pkx" onclick="flSzBack()" aria-label="${L('Back','পেছনে')}">←</button><h3 style="flex:1">${L(FZU[u][0],FZU[u][1])}</h3>${X}</div>${gl.length?gsRows('fz',o,u,k=>sel.filter(q=>gsOf(q)===k).length)+'<div class="fl-info">'+L('Choose a size','সাইজ বাছুন')+'</div>':''}${u!=='cm'?`<div class="pkn" style="margin-bottom:12px"><button type="button" class="pkc${fz.h?' on':''}" onclick="flSzHalf()">½ ${L('Half sizes','আধা সাইজ')}</button></div>`:''}<div class="pkn">${labs.map((l,i)=>{const b=gsBase(l);return `<button type="button" class="pkc${sel.includes(l)?' on':''}" onclick="flSzTog(${i})">${esc(u==='cm'?b:b.split(' ')[0])}</button>`}).join('')}</div>${chips}${done}</div>`}
  m.innerHTML=h;const nb=m.querySelector('.pkm');if(nb)nb.scrollTop=st}
 function flColSum(o,mode){return o.cols.map(c=>{const a=flAvailD(c,mode);return esc(c.color||L('No colour','কালার নেই'))+' '+(mode==='main'?a.rolls+' ('+a.meters+' m)':a.meters+' m')}).join(' · ')}
 function flFabList(mode){if(!flReady())return;const g=flFabGroups(mode),m=$('mdl');
@@ -3971,12 +3968,12 @@ function flAccAdd(mid){const x=(db.factoryMaterials||[]).find(y=>y.id===mid);if(
 let flQS=null;
 function flPickRolls(k,n){return flGrpRolls(k).slice().sort((a,b)=>((a.remaining==a.meters?0:1)-(b.remaining==b.meters?0:1))||(b.remaining-a.remaining)).slice(0,n)}
 function flFabSel(mode,i,keep){const f=flFabGroups(mode)[i];if(!f)return;const d=FD(),list=mode==='main'?d.main:d.extra,m=$('mdl'),back=mode==='main'?"flFabList('main')":"flFabList('extra')";
- if(!keep||!flQS||flQS.mode!==mode||flQS.i!==i){flQS={mode,i,t:{},v:{}};f.cols.forEach((c,ci)=>{const cur=list.find(x=>x.k===c.k),t=cur?((mode==='main'?cur.byM:!cur.byR)?'m':'r'):(mode==='main'?'r':'m');flQS.t[ci]=t;flQS.v[ci]=cur?(t==='r'?cur.rolls:cur.meters):''})}
+ if(!keep||!flQS||flQS.mode!==mode||flQS.i!==i){flQS={mode,i,t:{},v:{}};f.cols.forEach((c,ci)=>{const cur=list.find(x=>x.k===c.k),t=cur?((mode==='main'?cur.byM:!cur.byR)?'m':'r'):(mode==='main'&&flAvailD(c,mode).rolls>0?'r':'m');flQS.t[ci]=t;flQS.v[ci]=cur?(t==='r'?cur.rolls:cur.meters):''})}
  const stp='width:40px;height:40px;border-radius:50%;border:0;background:#0F5A45;color:#fff;font:700 22px/1 sans-serif;cursor:pointer;flex:none';
  const rows=f.cols.map((c,ci)=>{const a=flAvailD(c,mode),t=flQS.t[ci],av=t==='r'?a.rolls:a.meters,cv=flQS.v[ci],rs=a.res,rl=flGrpRolls(c.k).map(r=>+(+r.remaining).toFixed(2)).filter(x=>x>0).sort((x,y)=>y-x),rlt=rl.slice(0,12).join(' · ')+(rl.length>12?' …':'');
   const tog=['r','m'].map(k=>`<button type="button" class="pkc${t===k?' on':''}" style="min-width:0;padding:7px 14px;margin:0" onclick="flQTog('${mode}',${i},${ci},'${k}')">${k==='r'?L('Full roll','পুরো রোল'):L('Meter','মিটার')}</button>`).join('');
   const inp=`<input id="flq_${ci}" type="number" inputmode="${t==='r'?'numeric':'decimal'}" min="0" step="${t==='r'?1:0.01}" value="${cv||''}" placeholder="0" ${av>0?'':'disabled'} style="width:${t==='r'?64:96}px;height:40px;text-align:center;font-size:16px;font-weight:700;border-radius:10px;border:1px solid #D5E3DB;background:#fff;color:#173D30">`;
-  return `<div style="display:grid;gap:8px;padding:10px 0;border-bottom:1px solid #E3ECE6;opacity:${a.rolls>0?1:.5}"><div style="min-width:0"><b style="word-break:break-word">${esc(c.color||L('No colour','কালার নেই'))}</b><div class="fl-info" style="margin:0">${L('Available','আছে')}: ${a.rolls} ${L('rolls','রোল')} · ${a.meters} m${rs.rolls||rs.meters?' · '+L('Reserved','রিজার্ভ')+': '+[rs.rolls?rs.rolls+' '+L('rolls','রোল'):'',rs.meters?rs.meters+' m':''].filter(Boolean).join(' + '):''}</div>${rlt?`<div class="fl-info" style="margin:0">${L('Rolls (m)','রোল (মিটার)')}: ${rlt}</div>`:''}</div><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><div style="display:flex;gap:6px">${tog}</div><div style="display:flex;align-items:center;gap:8px;margin-left:auto">${t==='r'?`<button type="button" style="${stp}" onclick="flQStep(${ci},-1,${av})" aria-label="-">−</button>`:''}${inp}${t==='r'?`<button type="button" style="${stp}" onclick="flQStep(${ci},1,${av})" aria-label="+">+</button>`:'<span style="font-weight:700">m</span>'}</div></div></div>`}).join('');
+  return `<div style="display:grid;gap:8px;padding:10px 0;border-bottom:1px solid #E3ECE6;opacity:${a.rolls>0||a.meters>0?1:.5}"><div style="min-width:0"><b style="word-break:break-word">${esc(c.color||L('No colour','কালার নেই'))}</b><div class="fl-info" style="margin:0">${L('Available','আছে')}: ${a.rolls} ${L('rolls','রোল')} · ${a.meters} m${rs.rolls||rs.meters?' · '+L('Reserved','রিজার্ভ')+': '+[rs.rolls?rs.rolls+' '+L('rolls','রোল'):'',rs.meters?rs.meters+' m':''].filter(Boolean).join(' + '):''}</div>${rlt?`<div class="fl-info" style="margin:0">${L('Rolls (m)','রোল (মিটার)')}: ${rlt}</div>`:''}</div><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><div style="display:flex;gap:6px">${tog}</div><div style="display:flex;align-items:center;gap:8px;margin-left:auto">${t==='r'?`<button type="button" style="${stp}" onclick="flQStep(${ci},-1,${av})" aria-label="-">−</button>`:''}${inp}${t==='r'?`<button type="button" style="${stp}" onclick="flQStep(${ci},1,${av})" aria-label="+">+</button>`:'<span style="font-weight:700">m</span>'}</div></div></div>`}).join('');
  m.innerHTML=`<div class="mb pkm"><div class="pkh"><button type="button" class="pkx" onclick="${back}" aria-label="${L('Back','পেছনে')}" style="margin-right:6px">←</button><h3 style="flex:1">${esc(f.name)}</h3><button type="button" class="pkx" onclick="closeM()" aria-label="${L('Close','বন্ধ করুন')}">${PKX}</button></div><div class="fl-info">${esc(f.category||'')}<br>${L('For each colour choose Full roll or Meter, then enter the amount','প্রতি কালারে পুরো রোল না মিটার—বেছে নিয়ে পরিমাণ দিন')}</div><div style="max-height:min(55vh,430px);overflow:auto;padding:2px">${rows}</div><button type="button" class="pkbtn" style="margin-top:14px;width:100%" onclick="flFabAdd('${mode}',${i})">${L('Add','যোগ')}</button></div>`;m.classList.add('on')}
 function flQTog(mode,i,ci,k){if(!flQS)return;Object.keys(flQS.t).forEach(c=>{const e=$('flq_'+c);if(e)flQS.v[c]=e.value});flQS.t[ci]=k;flQS.v[ci]='';flFabSel(mode,i,true)}
 function flQStep(ci,dl,mx){const e=$('flq_'+ci);if(!e)return;e.value=Math.min(mx,Math.max(0,(Math.floor(Number(e.value))||0)+dl))||''}
@@ -4018,10 +4015,10 @@ function cutPlan(l){
  const out={ok:true,main:[],extra:[],acc:[]},mats=(db.factoryMaterials||[]).filter(x=>x.type==='fabric'),taken=new Set();
  const own=m=>!l.scoped||flOwns(m,{source:l.source,srcInfo:l.srcInfo});const pool=k=>{const a=[];mats.forEach(m=>{if(!own(m))return;(m.rolls||[]).forEach(r=>{if(cutKey(m,r)===k&&(+r.remaining||0)>0)a.push({m,r})})});return a};
  const rollSort=(a,b)=>((a.r.remaining==a.r.meters?0:1)-(b.r.remaining==b.r.meters?0:1))||(b.r.remaining-a.r.remaining);
- const meterTake=x=>{const p=pool(x.k).filter(q=>!taken.has(q.r)).sort((a,b)=>((a.r.remaining<a.r.meters?0:1)-(b.r.remaining<b.r.meters?0:1))||(a.r.remaining-b.r.remaining)),have=+p.reduce((n,q)=>n+(+q.r.remaining),0).toFixed(2);let need=+x.meters;const take=[];for(const q of p){if(need<=1e-9)break;const t=Math.min(need,+q.r.remaining);take.push({q,t});need=+(need-t).toFixed(4)}return{take,have,ok:need<=1e-9}};
+ const meterTake=x=>{const p=pool(x.k).filter(q=>!q.r.loose&&!taken.has(q.r)).sort((a,b)=>((a.r.remaining<a.r.meters?0:1)-(b.r.remaining<b.r.meters?0:1))||(a.r.remaining-b.r.remaining)),have=+p.reduce((n,q)=>n+(+q.r.remaining),0).toFixed(2);let need=+x.meters;const take=[];for(const q of p){if(need<=1e-9)break;const t=Math.min(need,+q.r.remaining);take.push({q,t});need=+(need-t).toFixed(4)}return{take,have,ok:need<=1e-9}};
  (l.main||[]).forEach(x=>{if(x.byM)return;const p=pool(x.k).sort((a,b)=>((a.r.remaining==a.r.meters?0:1)-(b.r.remaining==b.r.meters?0:1))||(b.r.remaining-a.r.remaining)),pick=p.slice(0,x.rolls),ok=pick.length>=x.rolls;if(!ok)out.ok=false;pick.forEach(q=>taken.add(q.r));out.main.push({x,pick,have:p.length,ok})});
  (l.main||[]).forEach(x=>{if(!x.byM)return;const o=meterTake(x);if(!o.ok)out.ok=false;out.main.push({x,pick:[],take:o.take,have:o.have,ok:o.ok})});
- (l.extra||[]).forEach(x=>{if(x.byR){const p=pool(x.k).filter(q=>!taken.has(q.r)).sort(rollSort),pick=p.slice(0,x.rolls),ok=pick.length>=x.rolls;if(!ok)out.ok=false;pick.forEach(q=>taken.add(q.r));out.extra.push({x,take:pick.map(q=>({q,t:+q.r.remaining})),have:p.length,ok});return}const p=pool(x.k).filter(q=>!taken.has(q.r)).sort((a,b)=>((a.r.remaining<a.r.meters?0:1)-(b.r.remaining<b.r.meters?0:1))||(a.r.remaining-b.r.remaining)),have=+p.reduce((n,q)=>n+(+q.r.remaining),0).toFixed(2);let need=+x.meters;const take=[];for(const q of p){if(need<=1e-9)break;const t=Math.min(need,+q.r.remaining);take.push({q,t});need=+(need-t).toFixed(4)}const ok=need<=1e-9;if(!ok)out.ok=false;out.extra.push({x,take,have,ok})});
+ (l.extra||[]).forEach(x=>{if(x.byR){const p=pool(x.k).filter(q=>!q.r.loose&&!taken.has(q.r)).sort(rollSort),pick=p.slice(0,x.rolls),ok=pick.length>=x.rolls;if(!ok)out.ok=false;pick.forEach(q=>taken.add(q.r));out.extra.push({x,take:pick.map(q=>({q,t:+q.r.remaining})),have:p.length,ok});return}const p=pool(x.k).filter(q=>!q.r.loose&&!taken.has(q.r)).sort((a,b)=>((a.r.remaining<a.r.meters?0:1)-(b.r.remaining<b.r.meters?0:1))||(a.r.remaining-b.r.remaining)),have=+p.reduce((n,q)=>n+(+q.r.remaining),0).toFixed(2);let need=+x.meters;const take=[];for(const q of p){if(need<=1e-9)break;const t=Math.min(need,+q.r.remaining);take.push({q,t});need=+(need-t).toFixed(4)}const ok=need<=1e-9;if(!ok)out.ok=false;out.extra.push({x,take,have,ok})});
  (l.acc||[]).forEach(x=>{const m=(db.factoryMaterials||[]).find(y=>y.id===x.id),have=m?+m.qty||0:0,ok=have>=x.qty;if(!ok)out.ok=false;out.acc.push({x,m,have,ok})});
  return out}
 function cutApply(l,p){
@@ -4029,7 +4026,7 @@ function cutApply(l,p){
  p.main.forEach(e=>{if(e.x.byM){let mt=0;e.take.forEach(({q,t})=>{const r=q.r;mt+=t;cost+=r.meters>0?t/(+r.meters)*(+r.cost||0):0;r.remaining=+((+r.remaining)-t).toFixed(4);if(r.remaining<=0.0001)q.m.rolls=q.m.rolls.filter(z=>z!==r);touched.add(q.m)});used.main.push({k:e.x.k,rolls:0,meters:+mt.toFixed(2),byM:true,n:e.take.length});return}const rl=e.pick.map(q=>+(+q.r.remaining).toFixed(2));let mt=0;e.pick.forEach(q=>{const r=q.r;mt+=+r.remaining;cost+=r.meters>0?(+r.remaining)/(+r.meters)*(+r.cost||0):(+r.cost||0);q.m.rolls=q.m.rolls.filter(z=>z!==r);touched.add(q.m)});used.main.push({k:e.x.k,rolls:e.x.rolls,meters:+mt.toFixed(2),rl})});
  p.extra.forEach(e=>{e.take.forEach(({q,t})=>{const r=q.r;cost+=r.meters>0?t/(+r.meters)*(+r.cost||0):0;r.remaining=+((+r.remaining)-t).toFixed(4);if(r.remaining<=0.0001)q.m.rolls=q.m.rolls.filter(z=>z!==r);touched.add(q.m)});used.extra.push(e.x.byR?{k:e.x.k,rolls:e.x.rolls,meters:+e.take.reduce((n,z)=>n+z.t,0).toFixed(2),rl:e.take.map(z=>+(+z.t).toFixed(2)),byR:true}:{k:e.x.k,meters:e.x.meters,n:e.take.length})});
  p.acc.forEach(e=>{const m=e.m;m.qty=+((+m.qty)-e.x.qty).toFixed(4);(m.movements=m.movements||[]).push({type:'use',qty:e.x.qty,at:Date.now(),lot:lotNo(l)});cost+=e.x.qty*(+m.avgCost||0);used.acc.push({id:m.id,name:m.name,qty:e.x.qty,unit:m.unit||''})});
- touched.forEach(m=>{m.rollQty=m.rolls.length;m.totalCost=+m.rolls.reduce((n,r)=>n+(r.meters>0?(+r.remaining)/(+r.meters)*(+r.cost||0):(+r.cost||0)),0).toFixed(2)});
+ touched.forEach(m=>{m.rollQty=m.rolls.filter(r=>!r.loose).length;m.totalCost=+m.rolls.reduce((n,r)=>n+(r.meters>0?(+r.remaining)/(+r.meters)*(+r.cost||0):(+r.cost||0)),0).toFixed(2)});
  db.factoryMaterials=(db.factoryMaterials||[]).filter(m=>!(m.type==='fabric'&&!(m.rolls||[]).length));
  used.lo=[].concat(p.main.flatMap(e=>e.x.byM?e.take.map(z=>z.q.r):e.pick.map(q=>q.r)),p.extra.flatMap(e=>e.take.map(z=>z.q.r))).some(r=>r&&r.fromLo)||p.acc.some(e=>e.m&&e.m.fromLo);used.cost=+cost.toFixed(2);return used}
 function cutDate(t){return t?new Date(t).toLocaleDateString('en-GB'):''}
@@ -4575,10 +4572,12 @@ function dlAsk(id){const l=flLots().find(z=>z.id===id);if(!l||l.status!=='sewsto
  const b=(i,d,t)=>`<button type="button" style="${bs}" onpointerdown="dlHold(event,${i},${d})" onclick="if(!event.detail)dlStep(${i},${d})" oncontextmenu="return false">${t}</button>`;
  const box=(v,i,d,col)=>`<div style="display:flex;align-items:center;justify-content:center;gap:3px">${b(i,-d,'−')}<span id="${v}_${i}" style="min-width:34px;text-align:center;font-weight:700;font-size:17px;color:${col}"></span>${b(i,d,'+')}</div>`;
  const row=(a,g,r)=>`<div style="display:grid;grid-template-columns:36px 1fr 1fr;gap:6px;align-items:center;margin-top:8px">${a}${g}${r}</div>`;
- const body=(l.main||[]).filter(x=>C.some(c=>c.x.k===x.k)).map(x=>`<div class="rc-ent"><b>${swFab(x)}</b>`
+ const body=(l.main||[]).filter(x=>C.some(c=>c.x.k===x.k)).map(x=>`<div class="rc-ent" style="border:0!important;background:none!important;box-shadow:none!important;padding:0!important;margin-top:16px"><b style="display:block;padding:6px 10px;margin-bottom:4px;border-radius:10px;background:color-mix(in srgb,var(--ink) 12%,transparent)">${dlFab(x)}</b>`
   +row('<small>'+L('Size','সাইজ')+'</small>','<small style="text-align:center">'+L('Good','ভালো')+'</small>','<small style="text-align:center">'+L('Reject','রিজেক্ট')+'</small>')
   +C.map((c,i)=>c.x.k===x.k?row('<b>'+esc(c.s)+'</b>',box('dlg',i,-1,'#1F8A6A'),box('dlr',i,1,'#B3261E')):'').join('')+'</div>').join('');
  $('mdl').innerHTML=`<div class="mb" style="max-height:88dvh;overflow:auto"><div class="pkh"><h3 style="flex:1">${L('Delivery','ডেলিভারি')} · ${esc(lotNo(l))}</h3><button type="button" class="pkx" onclick="closeM()" aria-label="${L('Close','বন্ধ করুন')}">${PKX}</button></div>${body}<div id="dl_tot" style="margin-top:10px;font-weight:700"></div><button type="button" class="btn primary" style="width:100%;margin:12px 0 0" onclick="dlSave()">${L('Save','সেভ করুন')}</button></div>`;$('mdl').classList.add('on');dlPaint(l)}
+function dlFab(x){return esc(x.name)+(x.color?' — '+L('Colour','কালার')+': '+esc(x.color):'')}
+function dlHead(l){const R=(k,v)=>v?swRow(k,v):'';return `<div style="margin-bottom:8px;padding-bottom:6px;border-bottom:2px solid color-mix(in srgb,var(--ink) 25%,transparent)"><b style="font-size:19px">${esc(l.product||'')}</b>${R(L('Model','মডেল'),esc(l.code||''))}${R(L('Source','সোর্স'),esc(flSrcName(l.source)))}${R(L('Date','তারিখ'),cutDate((l.deliv&&l.deliv.at)||Date.now()))}</div>`}
 function dlKey(c){return c.x.k+'|'+c.s}
 function dlPaint(l){let g=0,r=0;dlCells(l).forEach((c,i)=>{const v=Math.min(c.n,dlS.r[dlKey(c)]||0);g+=c.n-v;r+=v;const a=$('dlg_'+i),b=$('dlr_'+i);if(a)a.textContent=c.n-v;if(b)b.textContent=v});const t=$('dl_tot');if(t)t.textContent=L('Total good ','মোট ভালো ')+g+' · '+L('reject ','রিজেক্ট ')+r}
 /* d = change in reject pieces */
@@ -4595,9 +4594,9 @@ function dlCommit(l){if(l.status!=='sewstock')return;const W=swWks(l);W.forEach(
  l.sewAmt=W.reduce((a,w)=>a+(+w.rate||0)*(swSum(w.done)-swSum(w.cRej)),0);l.chkAt=Date.now();l.direct=true;dlS=null}
 /* ----- Factory delivery: cost only; price, iron, crystal and poly belong to the shop ----- */
 function dlInfo(l,c){const R=(k,v)=>swRow(k,v),u=l.used||{},U=(u.main||[]).concat(u.extra||[]),m=U.reduce((n,x)=>n+(+x.meters||0),0),rl=U.reduce((n,x)=>n+(+x.rolls||+x.n||0),0),pp=v=>l.chkPcs?money(+(v/l.chkPcs).toFixed(2)):'—';
- const sz=tdFabs(l).map(x=>{const z=l.chkGood[x.k];return R(swFab(x),Object.keys(z).filter(k=>+z[k]>0).sort(flSzSort).map(k=>esc(szShort(k))+' × '+z[k]).join(', '))}).join('');
- return (m?R(L('Fabric used','ব্যবহৃত কাপড়'),+m.toFixed(2)+' '+L('m','মিটার')+(rl?' ('+rl+' '+L('rolls','রোল')+')':'')):'')+R(L('Good pieces','ভালো পিস'),swPc(l.chkPcs||0))+R(L('Rejected pieces','রিজেক্ট পিস'),swPc((+l.rejPcs||0)+(+l.chkRej||0)))+sz
-  +R(L('Total fabric cost','মোট কাপড়ের খরচ'),money(c.mat))+R(L('Fabric cost per piece','প্রতি পিস কাপড়ের খরচ'),pp(c.mat))+R(L('Factory charge','ফ্যাক্টরি চার্জ'),money(c.charge))+(c.work?R(L('Other work','অন্যান্য কাজ'),money(c.work)):'')
+ const sz=tdFabs(l).map(x=>{const z=l.chkGood[x.k];return R(dlFab(x),Object.keys(z).filter(k=>+z[k]>0).sort(flSzSort).map(k=>esc(szShort(k))+' × '+z[k]).join(', '))}).join('');
+ return dlHead(l)+(m?R(L('Fabric used','ব্যবহৃত কাপড়'),+m.toFixed(2)+' '+L('m','মিটার')+(rl?' ('+rl+' '+L('rolls','রোল')+')':'')):'')+R(L('Good pieces','ভালো পিস'),swPc(l.chkPcs||0))+R(L('Rejected pieces','রিজেক্ট পিস'),swPc((+l.rejPcs||0)+(+l.chkRej||0)))+sz
+  +R(L('Total fabric cost','মোট কাপড়ের খরচ'),money(c.mat))+R(L('Fabric cost per piece','প্রতি পিস কাপড়ের খরচ'),pp(c.mat))+R(L('Factory charge','ফ্যাক্টরি চার্জ'),money(c.charge))+R(L('Factory charge per piece','প্রতি পিস ফ্যাক্টরি চার্জ'),pp(c.charge))+(c.work?R(L('Other work','অন্যান্য কাজ'),money(c.work)):'')
   +R(L('Total cost','লটের মোট খরচ'),money(c.total))+R(L('Cost per piece','প্রতি পিস খরচ'),money(c.unit))}
 function dlReview(l){const keep=dlS,t=JSON.parse(JSON.stringify(l));dlCommit(t);dlS=keep;
  $('mdl').innerHTML=`<div class="mb" style="max-height:88dvh;overflow:auto"><div class="pkh"><h3 style="flex:1">${l.source==='customer'?L('Deliver to Customer','কাস্টমারকে ডেলিভারি'):L('Deliver to Shop','শপে ডেলিভারি')} · ${esc(lotNo(l))}</h3><button type="button" class="pkx" onclick="closeM()" aria-label="${L('Close','বন্ধ করুন')}">${PKX}</button></div>${dlInfo(l,tdShopCost(t))}<button type="button" class="btn primary" style="width:100%;margin:14px 0 0" onclick="dlConfirm()">${L('Confirm delivery','ডেলিভারি নিশ্চিত করুন')}</button><button type="button" class="btn ghost" style="width:100%" onclick="${l.status==='sewstock'?`dlAsk('${l.id}')`:'closeM()'}">${L('Back','পেছনে')}</button></div>`}
@@ -4607,7 +4606,7 @@ function finReady(id){const l=flLots().find(z=>z.id===id);if(!l||l.status!=='del
  if(!o)return say(L('No matching order found.','মিলে যাওয়া কোনো অর্ডার পাওয়া যায়নি।'));const d=l.deliv;d.order=(o.memo||o.n||'')+'';d.orderId=o.id;d.orderWasPending=o.status==='pending';
  if(o.status==='pending'){o.status='ready';o.readyTs=Date.now()}o.factoryLot=lotNo(l);sv();say(L('Order marked ready.','অর্ডার রেডি হয়েছে।'));shopRender()}
 function vFin(){const a=flLots().filter(l=>l.status==='delivered'&&l.deliv&&l.deliv.toShop&&l.source!=='customer').sort((x,y)=>y.deliv.at-x.deliv.at);
- return a.length?a.map(l=>`<div class="card"><b style="font-size:18px">${esc(lotNo(l))}</b><div style="font-weight:700">${esc(l.product)}</div><small style="color:var(--muted)">${esc(l.code)} · ${esc(flSrcName(l.source))} · ${cutDate(l.deliv.at)}</small>${dlInfo(l,l.deliv.cost)}${finBox(l)}${l.source!=='order'?'':l.deliv.orderId!=null?`<div style="margin-top:10px;font-weight:700;color:#1F8A6A">${L('Order marked ready','অর্ডার রেডি করা হয়েছে')}</div>`:`<button type="button" class="btn primary" style="width:100%;margin:12px 0 0" onclick="finReady('${l.id}')">${L('Mark order ready','অর্ডার রেডি করুন')}</button>`}</div>`).join(''):`<div class="card">${L('Nothing delivered from the factory yet.','কারখানা থেকে এখনো কিছু ডেলিভারি হয়নি।')}</div>`}
+ return a.length?a.map(l=>`<div class="card"><b style="font-size:18px">${esc(lotNo(l))}</b>${dlInfo(l,l.deliv.cost)}${finBox(l)}${l.source!=='order'?'':l.deliv.orderId!=null?`<div style="margin-top:10px;font-weight:700;color:#1F8A6A">${L('Order marked ready','অর্ডার রেডি করা হয়েছে')}</div>`:`<button type="button" class="btn primary" style="width:100%;margin:12px 0 0" onclick="finReady('${l.id}')">${L('Mark order ready','অর্ডার রেডি করুন')}</button>`}</div>`).join(''):`<div class="card">${L('Nothing delivered from the factory yet.','কারখানা থেকে এখনো কিছু ডেলিভারি হয়নি।')}</div>`}
 /* ----- Iron / crystal after factory delivery, then shop stock ----- */
 const finT=t=>t==='iron'?L('Iron','আয়রন'):L('Crystal','ক্রিস্টাল');
 function finLot(id){return flLots().find(z=>z.id===id)}
@@ -4624,22 +4623,35 @@ function finModal(title,body){$('mdl').innerHTML=`<div class="mb"><h3>${title}</
 const finBtn=(t,fn,cls)=>`<button type="button" class="btn ${cls||'primary'}" style="width:100%;margin:10px 0 0" onclick="${fn}">${t}</button>`;
 let fsSel={};
 const finK=t=>t==='iron'?'iron':'cry';
-function fsPick(sid){fsSel[sid]=!fsSel[sid];const b=$('fsb_'+sid);b.classList.toggle('primary',fsSel[sid]);b.classList.toggle('ghost',!fsSel[sid])}
-function finSend(id,t){const l=finLot(id),n=l&&finLeft(l,t);if(!n)return;fsSel={};const S=staffByWork(finK(t));finModal(finT(t)+' · '+esc(lotNo(l)),
- finIn('fj_n',L('Pieces','কত পিস'),n,'number')+`<label class="lb" style="display:block;margin:10px 0 4px">${L('Factory: who will do it (required)','কারখানায়: কে করবে (বাধ্যতামূলক)')}</label>`
- +(S.length?S.map(x=>`<button type="button" class="btn ghost" id="fsb_${x.id}" style="width:100%;margin:6px 0 0" onclick="fsPick(${x.id})">${esc(x.n)}</button>`).join('')+finBtn(L('Give to factory','কারখানায় দিন'),`finPut('${id}','${t}','fac')`)
- :`<p>${L('No staff saved for this work. Add it in the staff profile (work type).','এই কাজের কোনো স্টাফ নেই। স্টাফ প্রোফাইলে কাজের ধরন যোগ করুন।')} <b>${esc(stfWorkL(finK(t)))}</b></p>`)
- +finIn('fj_w',L('Outside: who','বাইরে করালে: কে করবে'),'')+finIn('fj_r',L('Outside: rate per piece','বাইরের রেট (প্রতি পিস)'),'','number')+finBtn(L('Send outside','বাইরে পাঠান'),`finPut('${id}','${t}','out')`))}
+function fsPick(sid){fsSel[sid]=!fsSel[sid];const b=$('fsb_'+sid);b.setAttribute('aria-pressed',fsSel[sid]);b.querySelector('i').textContent=fsSel[sid]?'✓':'';const n=[...document.querySelectorAll('[id^="fsb_"][aria-pressed="true"] span')].map(e=>e.textContent);$('fs_sum').textContent=n.length?n.join(', '):L('Select','সিলেক্ট')}
+function finSend(id,t,w){const l=finLot(id),n=l&&finLeft(l,t);if(!n)return;w=w==='out'?'out':'fac';fsSel={};const S=staffByWork(finK(t)),out=w==='out',can=out||S.length;
+ const ln='1px solid color-mix(in srgb,var(--ink) 30%,transparent)';
+ const paint=on=>`width:100%;min-width:0;margin:0!important;height:42px!important;min-height:0!important;padding:0 8px!important;border-radius:12px!important;font:inherit;font-size:15px!important;font-weight:700!important;cursor:pointer;box-shadow:none!important;text-shadow:none!important;border:2px solid ${on?'#0F5A45':'color-mix(in srgb,var(--ink) 30%,transparent)'}!important;background:${on?'#0F5A45':'transparent'}!important;color:${on?'#fff':'var(--ink)'}!important`;
+ const box=`width:100%;min-width:0;box-sizing:border-box;height:42px!important;min-height:0!important;margin:0!important;padding:0 10px!important;border-radius:11px!important;border:${ln}!important;font:inherit;font-size:15px!important;background:transparent!important;color:inherit!important`;
+ const lab=x=>`<div style="font-size:13px;font-weight:700;margin-bottom:3px">${x}</div>`;
+ const inp=(i,lb,v,type,mode)=>`<div style="min-width:0">${lab(lb)}<input id="${i}" type="${type}" inputmode="${mode}" min="0" value="${v}" style="${box}"></div>`;
+ const row=h=>`<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px;align-items:start">${h}</div>`;
+ const tab=(k,lb)=>`<button type="button" aria-pressed="${w===k}" style="${paint(w===k)}" onclick="finSend('${id}','${t}','${k}')">${lb}</button>`;
+ const pcs=inp('fj_n',L('Pieces','কত পিস'),n,'number','numeric');
+ const staff=`<div style="min-width:0">${lab(L('Staff','স্টাফ'))}<details><summary id="fs_sum" style="${box};line-height:40px;list-style:none;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;cursor:pointer;display:block">${L('Select','সিলেক্ট')} ▾</summary><div style="max-height:150px;overflow:auto;margin-top:4px;border:${ln};border-radius:11px">${S.map(x=>`<button type="button" id="fsb_${x.id}" aria-pressed="false" onclick="fsPick(${x.id})" style="display:flex;justify-content:space-between;gap:6px;width:100%;margin:0!important;padding:8px 10px!important;border:0!important;border-radius:0!important;background:transparent!important;color:inherit!important;box-shadow:none!important;font:inherit;font-size:14px!important;text-align:left;cursor:pointer"><span>${esc(x.n)}</span><i style="font-style:normal;font-weight:800"></i></button>`).join('')}</div></details></div>`;
+ const money2=row(inp('fj_r',L('Rate per piece','প্রতি পিস রেট'),'','number','decimal')+inp('fj_t',L('Total rate','টোটাল রেট'),'','number','decimal'));
+ const body=out?row(inp('fj_w',L('Name','নাম'),'','text','text')+inp('fj_ph',L('Mobile number','মোবাইল নাম্বার'),'','tel','tel'))+`<div style="margin-top:10px">${pcs}</div>`+money2
+  :S.length?row(pcs+staff)+money2
+  :`<p>${L('No staff saved for this work. Add it in the staff profile (work type).','এই কাজের কোনো স্টাফ নেই। স্টাফ প্রোফাইলে কাজের ধরন যোগ করুন।')} <b>${esc(stfWorkL(finK(t)))}</b></p>`;
+ $('mdl').innerHTML=`<div class="mb" style="max-height:88dvh;overflow:auto"><h3>${finT(t)} · ${esc(lotNo(l))}</h3>${row(tab('fac',L('Factory','কারখানা'))+tab('out',L('Outsource','আউটসোর্স')))}${body}<div style="display:grid;grid-template-columns:${can?'1fr 1fr':'1fr'};gap:8px;margin-top:14px"><button type="button" style="${paint(false)}" onclick="closeM()">${L('Cancel','বাতিল')}</button>${can?`<button type="button" style="${paint(true)}" onclick="finPut('${id}','${t}','${w}')">${out?L('Send outside','বাইরে পাঠান'):L('Give to factory','কারখানায় দিন')}</button>`:''}</div></div>`;$('mdl').classList.add('on');
+ const N=$('fj_n'),R=$('fj_r'),T=$('fj_t');if(!N||!R||!T)return;let last='r';
+ const calc=()=>{const p=+N.value||0;if(last==='r')T.value=R.value&&p?+(p*R.value).toFixed(2):'';else R.value=T.value&&p?+(T.value/p).toFixed(4):''};
+ R.oninput=()=>{last='r';calc()};T.oninput=()=>{last='t';calc()};N.oninput=calc}
 function finPut(id,t,where){const l=finLot(id);if(!l||l.stockAdded)return closeM();const n=Math.floor(+$('fj_n').value);if(!(n>0&&n<=finLeft(l,t)))return say(L('Check the pieces.','পিসের সংখ্যা ঠিক করুন।'));
  const out=where==='out',sel=out?[]:staffByWork(finK(t)).filter(x=>fsSel[x.id]);if(!out&&!sel.length)return say(L('Choose the worker.','ওয়ার্কার বাছাই করুন।'));
-  const who=out?$('fj_w').value.trim():sel.map(x=>x.n).join(', '),rate=out?+$('fj_r').value||0:0;if(out&&(!who||!(rate>0)))return say(L('Write who and the rate.','কে করবে আর রেট লিখুন।'));
- (l.jobs=l.jobs||[]).push({id:Date.now(),t,pcs:n,where,who,sids:sel.map(x=>x.id),rate,st:'open',at:Date.now()});sv();closeM();shopRender()}
+  const who=out?$('fj_w').value.trim():sel.map(x=>x.n).join(', '),rate=+$('fj_r').value||0;if(out&&(!who||!(rate>0)))return say(L('Write who and the rate.','কে করবে আর রেট লিখুন।'));
+ (l.jobs=l.jobs||[]).push({id:Date.now(),t,pcs:n,where,who,phone:out?$('fj_ph').value.trim():'',sids:sel.map(x=>x.id),rate,st:'open',at:Date.now()});sv();closeM();shopRender()}
 let fjSel={};
 function finDone(id,jid){const l=finLot(id),j=l&&(l.jobs||[]).find(x=>x.id===jid);if(!j||j.st!=='open')return;
   if(j.where==='out'){j.st='done';j.doneAt=Date.now();sv();return shopRender()}
   const k=j.t==='iron'?'iron':'cry',S=staffAll().filter(x=>(x.work||[]).includes(k)&&(!x.left||(j.sids||[]).includes(x.id)));fjSel={};
   const rows=S.map(x=>`<div style="display:flex;gap:8px;align-items:center;margin:8px 0"><button type="button" class="btn ghost" id="fjb_${x.id}" style="flex:1;margin:0;text-align:left" onclick="fjPick(${x.id},${j.pcs})">${esc(x.n)}</button><input id="fjp_${x.id}" type="number" inputmode="numeric" min="0" placeholder="${L('pcs','পিস')}" oninput="fjSum(${j.pcs})" style="display:none;width:88px;height:46px;font:inherit;border-radius:12px;border:1px solid color-mix(in srgb,var(--ink) 25%,transparent);background:transparent;color:inherit;text-align:center"></div>`).join('');
-  finModal(finT(j.t)+' · '+esc(lotNo(l))+' · '+swPc(j.pcs),S.length?`<div class="muted">${L('Who did it? Tap the names.','কে করেছে? নামে চাপ দিন।')}</div>${rows}`+finIn('fj_r',L('Rate per piece','রেট (প্রতি পিস)'),'','number')+`<div id="fj_sum" style="font-weight:700;margin-top:8px"></div>`+finBtn(L('Done, send to shop','কাজ শেষ, শপে পাঠান'),`finFac('${id}',${jid})`)
+  finModal(finT(j.t)+' · '+esc(lotNo(l))+' · '+swPc(j.pcs),S.length?`<div class="muted">${L('Who did it? Tap the names.','কে করেছে? নামে চাপ দিন।')}</div>${rows}`+finIn('fj_r',L('Rate per piece','রেট (প্রতি পিস)'),j.rate||'','number')+`<div id="fj_sum" style="font-weight:700;margin-top:8px"></div>`+finBtn(L('Done, send to shop','কাজ শেষ, শপে পাঠান'),`finFac('${id}',${jid})`)
     :`<p>${L('No staff saved for this work. Add it in the staff profile (work type).','এই কাজের কোনো স্টাফ নেই। স্টাফ প্রোফাইলে কাজের ধরন যোগ করুন।')} <b>${esc(stfWorkL(k))}</b></p>`);
   const r=$('fj_r');if(r)r.oninput=()=>fjSum(j.pcs);(j.sids||[]).forEach(s=>{if(S.some(x=>x.id===s))fjPick(s,j.pcs)})}
 function fjPick(sid,total){if(fjSel[sid])delete fjSel[sid];else fjSel[sid]=1;
@@ -4654,7 +4666,7 @@ function finFac(id,jid){const l=finLot(id),j=l&&(l.jobs||[]).find(x=>x.id===jid)
   Object.assign(j,{wk,who:wk.map(w=>w.n+' '+w.pcs).join(', '),rate,st:'done',doneAt:Date.now()});sv();closeM();factoryRender()}
 function finStock(id){const l=finLot(id);if(!l||!finOpen(l))return;const c=l.cryMat||{mode:'tot',v:''};
   const jobs=(l.jobs||[]).map(j=>swRow(finT(j.t)+' ('+(j.where==='fac'?L('factory','কারখানা'):L('outside','বাইরে'))+')<br><small>'+esc(j.who||'')+'</small>',j.pcs+' × '+money(j.rate||0)+' = '+money(j.pcs*(+j.rate||0)))).join('');
-  finModal(L('Full lot account','লটের পুরো হিসাব')+' · '+esc(lotNo(l)),`<div style="max-height:62dvh;overflow:auto"><b>${esc(l.product||'')}</b> <small>${esc(l.code||'')} · ${cutDate(l.deliv.at)}</small>${dlInfo(l,l.deliv.cost)}${jobs}
+  finModal(L('Full lot account','লটের পুরো হিসাব')+' · '+esc(lotNo(l)),`<div style="max-height:62dvh;overflow:auto">${dlInfo(l,l.deliv.cost)}${jobs}
   ${finIn('fc_v',L('Crystal material cost','ক্রিস্টালের মালের খরচ'),c.v,'number')}<select id="fc_m" onchange="finCalc('${id}')" style="width:100%;height:44px;margin-top:8px;font:inherit;border-radius:12px;background:var(--card,#fff);color:inherit"><option value="tot">${L('Total amount','মোট টাকা')}</option><option value="pc"${c.mode==='pc'?' selected':''}>${L('Per piece','প্রতি পিস')}</option></select>
   <div id="fc_x"></div><button type="button" class="btn ghost" style="width:100%" onclick="finAddX('${id}')">+ ${L('Extra cost','অন্য খরচ')}</button><div id="fc_t"></div></div>`+finBtn(L('Next: add to shop stock','পরের ধাপ: শপ স্টকে যোগ'),`finGo('${id}')`));
   $('fc_v').oninput=()=>finCalc(id);(l.extra||[]).forEach(x=>finAddX(id,x));finCalc(id)}
@@ -4668,7 +4680,7 @@ function finGo(id){const l=finLot(id);if(!l||!finOpen(l))return closeM();finRead
 function finBox(l){const J=l.jobs||[];let h=J.map(j=>`<div style="margin-top:10px"><b>${finT(j.t)} · ${swPc(j.pcs)}</b><br><small>${j.where==='fac'?L('Factory','কারখানা'):L('Outside','বাইরে')}${j.who?' · '+esc(j.who):''}${j.rate?' · '+money(j.rate):''} · ${j.st==='done'?L('Done','কাজ শেষ'):L('In progress','কাজ চলছে')}</small>${j.st==='open'&&j.where==='out'?finBtn(L('Received back','মাল ফেরত এসেছে'),`finDone('${l.id}',${j.id})`):''}</div>`).join('');
  if(J.some(j=>j.rate)||finCry(l)||finExtra(l))h+=(finCry(l)?swRow(L('Crystal material','ক্রিস্টালের মাল'),money(finCry(l))):'')+(finExtra(l)?swRow(L('Extra cost','অন্য খরচ'),money(finExtra(l))):'')+swRow(L('Total cost with work','কাজসহ মোট খরচ'),money(finTotal(l)))+swRow(L('Cost per piece now','এখন প্রতি পিস খরচ'),money(finUnit(l)));
  if(l.stockAdded)return h+`<div style="margin-top:10px;font-weight:700;color:#1F8A6A">${L('Added to shop stock','শপ স্টকে যোগ হয়েছে')}</div>`;
- ['iron','crystal'].forEach(t=>{if(finLeft(l,t)>0)h+=finBtn(finT(t)+L(' — send',' — পাঠান'),`finSend('${l.id}','${t}')`,'ghost')});
+ const sb=['iron','crystal'].filter(t=>finLeft(l,t)>0);if(sb.length)h+=`<div style="display:grid;grid-template-columns:repeat(${sb.length},minmax(0,1fr));gap:8px">${sb.map(t=>finBtn(finT(t)+L(' — send',' — পাঠান'),`finSend('${l.id}','${t}')`,'ghost')).join('')}</div>`;
  if(l.source==='shop'&&finOpen(l))h+=finBtn(L('Add to shop stock','শপ স্টকে যোগ করুন'),`finStock('${l.id}')`);return h}
 /* factory home: work the shop has given */
 const finFR=factoryRender;factoryRender=function(){finFR.apply(this,arguments);const b=$('shB');if(!b||(factoryCur&&factoryCur!=='home'))return;
@@ -4881,7 +4893,7 @@ function fbHtml(){const dk=fbK(),sp=orpSpan(fbS.p,dk),inP=t=>{if(!t)return false
  const gs=fdGroups('customer'),cw=gs.reduce((n,g)=>n+fdSum(g.ls),0),cp=fdPays().reduce((n,x)=>n+x.amt,0),cd=cw-cp,dueN=gs.filter(g=>fdSum(g.ls)-fdPays().filter(x=>x.ck===g.k).reduce((a,x)=>a+x.amt,0)>0.005).length;
  const cut=by('cutting'),cs=by('cutstock'),sw=by('sewing'),ss=by('sewstock'),ck=by('checked'),iw=by('ironwait'),ig=by('ironing'),is=by('ironstock'),dl=ls.filter(l=>l.status==='delivered'&&l.deliv&&inP(l.deliv.at));
  const cutPcs=sm(ls.filter(l=>l.finishedAt&&inP(l.finishedAt)&&!['cutting','cancelled'].includes(l.status)),l=>l.totalPcs),sewL=ls.filter(l=>l.sewFinishedAt&&inP(l.sewFinishedAt)),sewPcs=sm(sewL,l=>l.sewPcs),sewRej=sm(sewL,l=>l.rejPcs);
- const open=ls.filter(l=>!['delivered','cancelled'].includes(l.status)).length,rolls=(db.factoryMaterials||[]).filter(x=>x.type==='fabric'&&flOwns(x)).reduce((n,x)=>n+(x.rolls||[]).filter(r=>(+r.remaining||0)>0).length,0);
+ const open=ls.filter(l=>!['delivered','cancelled'].includes(l.status)).length,rolls=(db.factoryMaterials||[]).filter(x=>x.type==='fabric'&&flOwns(x)).reduce((n,x)=>n+(x.rolls||[]).filter(r=>!r.loose&&(+r.remaining||0)>0).length,0);
  const exTop=[...new Set(d.ex.map(x=>x.cat||'other'))].map(k=>[k,d.ex.filter(x=>(x.cat||'other')===k).reduce((n,x)=>n+x.amt,0)]).sort((a,b)=>b[1]-a[1])[0];
  const T=(ic,c,h,v,t,sub)=>`<div class="dz-c t sc-${c||'g'}" onclick="location.hash='${h}'"><div class="dz-ic ${c}">${dzIc(ic)}</div><b>${v}</b><span>${t}</span><p>${sub}</p></div>`;
  const lqA=lqRecs(),lqP=lqA.filter(r=>!r.st).length,lqK=lqA.filter(r=>r.st==='shop');
@@ -5064,7 +5076,7 @@ function fmSrcOpts(){return [['shop',L('Shop','শপ')],['customer',L('Customer
 let fmDesignDraft={source:''};
 function fmSrcId(kind){return kind==='acc'?'fm_acc_source':kind==='design'?'fm_design_source':'fm_fabric_source'}
 function fmSrcPopup(kind){const K=fmSrcOpts(),cur=String(V(fmSrcId(kind)+'_k')||'');const m=$('mdl');m.innerHTML=`<div class="mb pkm"><div class="pkh"><h3 style="flex:1">${L('Select source','সোর্স সিলেক্ট')}</h3><button type="button" class="pkx" onclick="closeM()" aria-label="${L('Close','বন্ধ করুন')}">${PKX}</button></div><div style="display:grid;gap:10px;padding:4px 2px 2px">${K.map(([k,v],i)=>`<button type="button" class="btn${cur===k?' primary':''}" style="width:100%;margin:0" onclick="fmSrcSet('${kind}',${i})">${esc(v)}</button>`).join('')}</div></div>`;m.classList.add('on')}
-function fmSrcSet(kind,i){const o=fmSrcOpts()[i];if(!o)return;const k=o[0],v=o[1],id=fmSrcId(kind),h=$(id),same=!!h&&h.value===v;if(h)h.value=v;const hk=$(id+'_k');if(hk)hk.value=k;const sh=$(id+'_show');if(sh)sh.value=v;(kind==='acc'?fmAccDraft:kind==='design'?fmDesignDraft:fmFabricDraft).source=v;closeM();fmPriceVis(id,k);if(!same)fmSrcInfoRender(id,k)}
+function fmSrcSet(kind,i){const o=fmSrcOpts()[i];if(!o)return;const k=o[0],v=o[1],id=fmSrcId(kind),h=$(id),same=!!h&&h.value===v;if(h)h.value=v;const hk=$(id+'_k');if(hk)hk.value=k;if(kind==='fabric'&&k==='shop'){const f=fmFabricDraft;(f.colors||[]).forEach(c=>{if(fmIsM(c))delete f.qty[c]});f.unit={};f.mt={};fmColorSync()}const sh=$(id+'_show');if(sh)sh.value=v;(kind==='acc'?fmAccDraft:kind==='design'?fmDesignDraft:fmFabricDraft).source=v;closeM();fmPriceVis(id,k);if(!same)fmSrcInfoRender(id,k)}
 function fmPriceVis(id,k){const b=$(id==='fm_acc_source'?'fm_acc_prices':'fm_fabric_prices');if(!b)return;const shop=k==='shop';b.style.display=shop?'':'none';if(!shop)b.querySelectorAll('input').forEach(i=>{i.value=''})}
 function fmSrcRow(kind){if(1){const id=fmSrcId(kind);return `<label>${L('Source','সোর্স')}<input type="hidden" id="${id}" value=""><input type="hidden" id="${id}_k" value=""><input class="pkb" id="${id}_show" type="text" readonly placeholder="${L('Select source','সোর্স সিলেক্ট')}" value="" onclick="fmSrcPopup('${kind}')"></label><div id="${id}_info" style="grid-column:1/-1;display:grid;gap:10px"></div>`}const id=kind==='fabric'?'fm_fabric_source':'fm_acc_source';const K=[['shop',L('Shop','দোকান')],['customer',L('Customer','কাস্টমার')],['order',L('Order','অর্ডার')]];return `<div class="fm-fabric-total" style="display:grid;gap:5px;font-size:14px;font-weight:700"><span>${L('Source','সোর্স')}</span><input type="hidden" id="${id}" value=""><input type="hidden" id="${id}_k" value=""><div class="fm-stock-tabs" style="grid-template-columns:repeat(3,minmax(0,1fr))">${K.map(([k,v])=>`<button type="button" class="pill" aria-pressed="false" onclick="fmSrcPick('${kind}',this)" data-k="${k}" data-v="${esc(v)}">${esc(v)}</button>`).join('')}</div><div id="${id}_info" style="display:grid;gap:10px;margin-top:6px"></div></div>`}
 function fmSrcPick(kind,el){const v=el.dataset.v,k=el.dataset.k||'',id=kind==='fabric'?'fm_fabric_source':'fm_acc_source',h=$(id),same=!!h&&h.value===v;if(h)h.value=v;const hk=$(id+'_k');if(hk)hk.value=k;(kind==='fabric'?fmFabricDraft:fmAccDraft).source=v;el.parentNode.querySelectorAll('button').forEach(b=>{const on=b===el;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});fmPriceVis(id,k);if(!same)fmSrcInfoRender(id,k)}
@@ -5099,11 +5111,11 @@ function fmAllocLot(){return FD()}
 function fmAShopFab(kind){const g={};(db.factoryMaterials||[]).filter(x=>x.type==='fabric'&&fmSrcKindOf(x)==='shop'&&((x.item==='design')===(kind==='design'))).forEach(x=>(x.rolls||[]).forEach(r=>{if((+r.remaining||0)<=0)return;const col=rollCol(x,r),f=g[x.name]=g[x.name]||{name:x.name,cols:{}},c=f.cols[col]=f.cols[col]||{color:col,rolls:[]};c.rolls.push(r)}));return g}
 function fmAColOf(name,color,kind){const f=fmAShopFab(kind)[name];return f&&f.cols[color]||null}
 function fmAResv(sk){let rolls=0,m=0;const d=FD(),add=a=>{if(a.sk===sk&&!a.issued){if(a.byR)rolls+=+a.rollQty||0;else m+=+a.qty||0}};flLots().forEach(l=>{if(l.status==='cancelled'||l.id===d.editId)return;(l.materialAllocations||[]).forEach(add)});(d.materialAllocations||[]).forEach(add);return{rolls,m}}
-function fmAAvail(name,c){const rs=fmAResv(name+'|'+c.color),tot=c.rolls.reduce((n,r)=>n+(+r.remaining||0),0),avg=c.rolls.length?tot/c.rolls.length:0;return{meters:Math.max(0,+(tot-rs.m-rs.rolls*avg).toFixed(2)),rolls:Math.max(0,c.rolls.length-rs.rolls-(avg>0&&rs.m>0?Math.ceil(rs.m/avg-1e-9):0))}}
+function fmAAvail(name,c){const rs=fmAResv(name+'|'+c.color),tot=c.rolls.reduce((n,r)=>n+(+r.remaining||0),0),full=c.rolls.filter(r=>!r.loose),avg=full.length?full.reduce((n,r)=>n+(+r.remaining||0),0)/full.length:0;return{meters:Math.max(0,+(tot-rs.m-rs.rolls*avg).toFixed(2)),rolls:Math.max(0,full.length-rs.rolls-(avg>0&&rs.m>0?Math.ceil(rs.m/avg-1e-9):0))}}
 function fmAccResv(mid){let n=0;const d=FD(),add=a=>{if(a.mid===mid&&!a.issued)n+=+a.qty||0};flLots().forEach(l=>{if(l.status==='cancelled'||l.id===d.editId)return;(l.materialAllocations||[]).forEach(add)});(d.materialAllocations||[]).forEach(add);return n}
 function fmAccAv(x){return Math.max(0,+(flAccAvail(x)-fmAccResv(x.id)).toFixed(4))}
 function fmAPickRolls(c,t,v){
- if(t==='r')return c.rolls.slice().sort((a,b)=>((a.remaining==a.meters?0:1)-(b.remaining==b.meters?0:1))||(b.remaining-a.remaining)).slice(0,v).map(r=>({r,m:+r.remaining}));
+ if(t==='r')return c.rolls.filter(r=>!r.loose).sort((a,b)=>((a.remaining==a.meters?0:1)-(b.remaining==b.meters?0:1))||(b.remaining-a.remaining)).slice(0,v).map(r=>({r,m:+r.remaining}));
  const p=c.rolls.slice().sort((a,b)=>((a.remaining<a.meters?0:1)-(b.remaining<b.meters?0:1))||(a.remaining-b.remaining));let need=+v;const out=[];
  for(const r of p){if(need<=1e-9)break;const x=Math.min(need,+r.remaining);out.push({r,m:+x.toFixed(4)});need=+(need-x).toFixed(4)}return out}
 function fmASum(){const S={parts:[],rolls:0,meters:0,cost:0,lens:[],inch:[]};const f=fmAShopFab(fmAllocTabK)[fmAS.name];if(!f)return S;
@@ -5135,7 +5147,7 @@ function fmAName(i){const v=(window._fmAL||[])[i];if(v==null)return;fmAS.sel={};
  closeM();factoryRender()}
 function fmAColPopup(keep){const f=fmAShopFab(fmAllocTabK)[fmAS.name];if(!f)return say(L('Select name first.','আগে নাম নির্বাচন করুন।'));
  const cols=Object.keys(f.cols);
- if(!keep||!fmAS.qs){fmAS.qs={t:{},v:{}};cols.forEach((c,ci)=>{const s=fmAS.sel[c];fmAS.qs.t[ci]=s?s.t:'r';fmAS.qs.v[ci]=s?s.v:''})}
+ if(!keep||!fmAS.qs){fmAS.qs={t:{},v:{}};cols.forEach((c,ci)=>{const s=fmAS.sel[c];fmAS.qs.t[ci]=s?s.t:(()=>{const f=fmAShopFab(fmAllocTabK)[fmAS.name],a=f&&f.cols[c]?fmAAvail(fmAS.name,f.cols[c]):null;return a&&!a.rolls&&a.meters>0?'m':'r'})();fmAS.qs.v[ci]=s?s.v:''})}
  const q=fmAS.qs,stp='width:40px;height:40px;border-radius:50%;border:0;background:#0F5A45;color:#fff;font:700 22px/1 sans-serif;cursor:pointer;flex:none';
  const rows=cols.map((c,ci)=>{const a=fmAAvail(fmAS.name,f.cols[c]),t=q.t[ci],av=t==='r'?a.rolls:a.meters,cv=q.v[ci];
   const tog=['r','m'].map(k=>`<button type="button" class="pkc${t===k?' on':''}" style="min-width:0;padding:7px 14px;margin:0" onclick="fmAQTog(${ci},'${k}')">${k==='r'?L('Full roll','পুরো রোল'):L('Meter','মিটার')}</button>`).join('');
@@ -5400,8 +5412,8 @@ function factoryRender(){fcAuto();lotFixSplit();
   const isFabric=factoryCur==='materials-fabric';
   factorySetHeader(isFabric?'Fabric Stock':'Small Accessories Stock',isFabric?'কাপড়ের স্টক':'ছোট এক্সেসরিজের স্টক','f_materials');
   const mats=db.factoryMaterials.filter(x=>isFabric?x.type==='fabric':x.type!=='fabric');
-  const rows=mats.map((x)=>{const i=db.factoryMaterials.indexOf(x);return `<div class="card apc" style="margin:0 0 9px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div><b>${esc(x.name)}</b><div class="muted" style="font-size:12px;margin-top:3px">${L(x.type==='fabric'?'Fabric':x.type==='thread'?'Thread':x.type==='lace'?'Lace':'Accessory',x.type==='fabric'?'কাপড়':x.type==='thread'?'সূতা':x.type==='lace'?'লেস':'এক্সেসরিজ')} ${x.color?' · '+esc(x.color):''} ${x.size?' · '+esc(x.size):''}</div></div><b>${x.type==='fabric'?(x.rolls||[]).length+' '+L('rolls','রোল')+' · '+(x.rolls||[]).reduce((n,r)=>n+(+r.remaining||0),0).toFixed(2)+' m':(+x.qty||0)+' '+esc(x.unit||'')}</b></div>${x.type==='fabric'?(x.rolls||[]).map(r=>`<div class="muted" style="font-size:12px;margin-top:5px">${esc(r.rollNo)} · ${(+r.remaining||0).toFixed(2)} m ${L('remaining','অবশিষ্ট')} · ${r.lengthInch||x.lengthInch||'—'} Inch · ${money(r.cost||0)}</div>`).join(''):`<div class="muted" style="font-size:12px;margin-top:5px">${L('Average unit cost','গড় একক মূল্য')}: ${money(x.avgCost||0)} · ${L('Total value','মোট মূল্য')}: ${money((+x.qty||0)*(+x.avgCost||0))}</div><div style="display:flex;gap:8px;margin-top:10px"><button class="btn" onclick="factoryMaterialAdjust(${i},1)">${L('Add stock','স্টক যোগ')}</button><button class="btn" onclick="factoryMaterialAdjust(${i},-1)">${L('Use / subtract','ব্যবহার / বিয়োগ')}</button></div>`}</div>`}).join('');
-  const categoryTotal=isFabric?mats.reduce((n,x)=>n+(+x.totalCost||0),0):mats.reduce((n,x)=>n+(+x.qty||0)*(+x.avgCost||0),0),categoryQty=isFabric?mats.reduce((n,x)=>n+(x.rolls||[]).length,0):mats.reduce((n,x)=>n+(+x.qty||0),0);
+  const rows=mats.map((x)=>{const i=db.factoryMaterials.indexOf(x);return `<div class="card apc" style="margin:0 0 9px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div><b>${esc(x.name)}</b><div class="muted" style="font-size:12px;margin-top:3px">${L(x.type==='fabric'?'Fabric':x.type==='thread'?'Thread':x.type==='lace'?'Lace':'Accessory',x.type==='fabric'?'কাপড়':x.type==='thread'?'সূতা':x.type==='lace'?'লেস':'এক্সেসরিজ')} ${x.color?' · '+esc(x.color):''} ${x.size?' · '+esc(x.size):''}</div></div><b>${x.type==='fabric'?fmMatRolls(x)+' '+L('rolls','রোল')+' · '+(x.rolls||[]).reduce((n,r)=>n+(+r.remaining||0),0).toFixed(2)+' m':(+x.qty||0)+' '+esc(x.unit||'')}</b></div>${x.type==='fabric'?(x.rolls||[]).map(r=>`<div class="muted" style="font-size:12px;margin-top:5px">${esc(r.rollNo)} · ${(+r.remaining||0).toFixed(2)} m ${L('remaining','অবশিষ্ট')} · ${r.lengthInch||x.lengthInch||'—'} Inch · ${money(r.cost||0)}</div>`).join(''):`<div class="muted" style="font-size:12px;margin-top:5px">${L('Average unit cost','গড় একক মূল্য')}: ${money(x.avgCost||0)} · ${L('Total value','মোট মূল্য')}: ${money((+x.qty||0)*(+x.avgCost||0))}</div><div style="display:flex;gap:8px;margin-top:10px"><button class="btn" onclick="factoryMaterialAdjust(${i},1)">${L('Add stock','স্টক যোগ')}</button><button class="btn" onclick="factoryMaterialAdjust(${i},-1)">${L('Use / subtract','ব্যবহার / বিয়োগ')}</button></div>`}</div>`}).join('');
+  const categoryTotal=isFabric?mats.reduce((n,x)=>n+(+x.totalCost||0),0):mats.reduce((n,x)=>n+(+x.qty||0)*(+x.avgCost||0),0),categoryQty=isFabric?mats.reduce((n,x)=>n+fmMatRolls(x),0):mats.reduce((n,x)=>n+(+x.qty||0),0);
   b.innerHTML=`<div class="card apc fm-stock-total"><b>${L('Category Stock Summary','ক্যাটাগরির স্টক হিসাব')}</b><strong>${categoryQty} ${isFabric?L('rolls','রোল'):L('units','ইউনিট')}</strong><span>${L('Total value','মোট মূল্য')}: ${money(categoryTotal)}</span></div><button class="btn primary" style="width:100%;margin-bottom:12px" onclick="factoryMaterialForm()">＋ ${L('Add Stock','স্টক যোগ করুন')}</button>${rows||`<div class="card apc muted">${L('No stock in this category yet.','এই ক্যাটাগরিতে এখনো কোনো স্টক নেই।')}</div>`}`;
   return;
  }
@@ -5679,9 +5691,12 @@ function factoryAccSave(){
 }
 function factoryFabricPriceCalc(source){
  if(source==='piece'||source==='total'||source==='roll')fmLastPriceSource=source;
- const q=fmLenTotal(),d=fmFabricDraft,rc=(d.colors||[]).reduce((n,c)=>n+(Math.floor(+(d.qty||{})[c])||0),0);
+ const q=fmLenTotal(),d=fmFabricDraft,hm=(d.colors||[]).some(c=>fmIsM(c)&&(d.qty||{})[c]),rc=(d.colors||[]).reduce((n,c)=>n+(fmIsM(c)?0:Math.floor(+(d.qty||{})[c])||0),0),lm=(d.colors||[]).reduce((n,c)=>n+(fmIsM(c)&&(d.qty||{})[c]?+d.mt[c]||0:0),0),mix=rc>0&&lm>0;
  const pieceEl=$('fm_fabric_piece_price'),totalEl=$('fm_fabric_total_price'),rollEl=$('fm_fabric_roll_price');
  if(!pieceEl||!totalEl)return;
+ totalEl.readOnly=mix;
+ if(rollEl){rollEl.disabled=hm&&!rc;if(rollEl.disabled){rollEl.value='';if(fmLastPriceSource==='roll')fmLastPriceSource='total'}}
+ if(mix&&rollEl){const r=Number(rollEl.value),p=Number(pieceEl.value);totalEl.value=r>0&&p>0?(r*rc+p*lm).toFixed(2):'';return}
  const ok=v=>Number.isFinite(v)&&v>=0;
  if(fmLastPriceSource==='roll'&&rollEl){
   const raw=String(rollEl.value||'').trim();
@@ -5731,8 +5746,8 @@ function factoryFabricSourceChoose(value){
 function fmColorSync(){
  const d=fmFabricDraft;d.colors=d.colors||[];d.qty=d.qty||{};
  Object.keys(d.qty).forEach(k=>{if(!d.colors.includes(k))delete d.qty[k]});
- const e=$('fm_fabric_color');if(e)e.value=d.colors.map(c=>c+(Math.floor(+d.qty[c])>0?' ('+Math.floor(+d.qty[c])+')':'')).join(', ');
- const tot=d.colors.reduce((n,c)=>n+(Math.floor(+d.qty[c])||0),0);
+ const e=$('fm_fabric_color');if(e)e.value=d.colors.map(c=>c+(fmQtyShow(c)>0?' ('+fmQtyShow(c)+(fmIsM(c)?' m':'')+')':'')).join(', ');
+ const tot=d.colors.reduce((n,c)=>n+(fmIsM(c)?0:Math.floor(+d.qty[c])||0),0);
  const q=$('fm_fabric_roll_qty');if(q)q.value=tot?String(tot):'';
  const n=$('fm_fabric_qty_note');if(n)n.textContent=tot?L('Total','মোট')+' '+tot+' '+L('rolls','রোল'):'';
  fmLenSync();factoryFabricPriceCalc();
@@ -5740,7 +5755,7 @@ function fmColorSync(){
 function fmColorRename(old,nv){
  const d=fmFabricDraft;d.colors=d.colors||[];d.qty=d.qty||{};
  const k=d.colors.findIndex(c=>fpkNk(c)===fpkNk(old));
- if(k>=0){const q=d.qty[d.colors[k]];delete d.qty[d.colors[k]];if(nv==null)d.colors.splice(k,1);else{d.colors[k]=nv;if(q!=null)d.qty[nv]=q}}
+ if(k>=0){const q=d.qty[d.colors[k]];delete d.qty[d.colors[k]];if(nv!=null){const o=d.colors[k];d.unit=d.unit||{};d.mt=d.mt||{};d.unit[nv]=d.unit[o];if(d.mt[o]!=null)d.mt[nv]=d.mt[o]}if(nv==null)d.colors.splice(k,1);else{d.colors[k]=nv;if(q!=null)d.qty[nv]=q}}
  fmColorSync();
 }
 let fmPurpose=[],fmPpT=null,fmPpFlag=false;
@@ -5789,15 +5804,20 @@ function fmColorToggleDef(i){
  if(k>=0)d.colors.splice(k,1);else d.colors.push(v);
  fmColorSync();fmColorPicker();
 }
-function fmQtyKeep(){const d=fmFabricDraft;d.colors=d.colors||[];d.qty=d.qty||{};d.colors.forEach((c,i)=>{const e=$('fmq_'+i);if(!e)return;const n=Math.max(0,Math.floor(Number(e.value))||0);if(n>0)d.qty[c]=n;else delete d.qty[c]})}
+function fmIsM(c){return ((fmFabricDraft||{}).unit||{})[c]==='m'}
+function fmQtySet(c,v){const d=fmFabricDraft;d.mt=d.mt||{};if(!(v>0)){delete d.qty[c];delete d.mt[c]}else if(fmIsM(c)){d.qty[c]=1;d.mt[c]=v}else d.qty[c]=v}
+function fmQtyShow(c){const d=fmFabricDraft;return fmIsM(c)?(+((d.mt||{})[c])||0):(Math.floor(+d.qty[c])||0)}
+function fmUnitSet(i,u){fmQtyKeep();const d=fmFabricDraft,c=d.colors[i];if((fmIsM(c)?'m':'r')===u)return;d.unit=d.unit||{};d.unit[c]=u;fmQtySet(c,0);fmColorSync();fmColorPicker()}
+function fmUnitTabs(c,i){if(V('fm_fabric_source_k')==='shop')return '';return `<div style="flex-basis:100%;display:flex;gap:6px">${[['r',L('Roll','রোল')],['m',L('Meter','মিটার')]].map(([u,t])=>{const on=(fmIsM(c)?'m':'r')===u;return `<button type="button" aria-pressed="${on}" onclick="fmUnitSet(${i},'${u}')" style="min-height:34px;padding:4px 14px;border-radius:10px;font-family:inherit;font-weight:700;font-size:14px;cursor:pointer;border:1px solid #0F5A45;background:${on?'#0F5A45':'#fff'};color:${on?'#fff':'#0F5A45'}">${t}</button>`}).join('')}</div>`}
+function fmQtyKeep(){const d=fmFabricDraft;d.colors=d.colors||[];d.qty=d.qty||{};const v=fmQtyVals();d.colors.forEach((c,i)=>{if($('fmq_'+i))fmQtySet(c,v[i])})}
 function fmColorPicker(){
  const d=fmFabricDraft;d.colors=d.colors||[];d.qty=d.qty||{};
  db.factoryFabricColors=Array.isArray(db.factoryFabricColors)?db.factoryFabricColors:[];
  const list=db.factoryFabricColors;
  const m=$('mdl');
  const step='width:42px;height:42px;border-radius:50%;border:0;background:#0F5A45;color:#fff;font:700 22px/1 sans-serif;cursor:pointer;flex:none';
- const rows=d.colors.map((c,i)=>`<div style="display:flex;align-items:center;gap:8px;justify-content:space-between"><b style="flex:1;min-width:0;word-break:break-word">${esc(c)}</b><button type="button" style="${step}" onclick="fmQtyStep(${i},-1)" aria-label="-">−</button><input id="fmq_${i}" type="number" min="0" step="1" inputmode="numeric" value="${Math.floor(+d.qty[c])||0}" oninput="fmQtyTotal()" style="width:64px;height:42px;text-align:center;font-size:17px;font-weight:700;border-radius:10px;border:1px solid #D5E3DB;background:#fff;color:#173D30"><button type="button" style="${step}" onclick="fmQtyStep(${i},1)" aria-label="+">+</button></div>`).join('');
- m.innerHTML=`<div class="mb pkm"><div class="pkh"><h3 style="flex:1">${L('Colour & Quantity','কালার ও পরিমাণ')}</h3><button type="button" class="pkx" onclick="closeM()" aria-label="${L('Close','বন্ধ করুন')}">${PKX}</button></div><div class="pka"><input id="fm_picker_input" type="text" autocomplete="off" placeholder="${L('Write colour name','কালারের নাম লিখুন')}" onkeydown="if(event.key==='Enter')fmColorAdd()"><button type="button" class="pkbtn" onclick="fmColorAdd()">${L('Add','যোগ')}</button></div><div class="pkn">${fmColorChips(d,list)}</div><div class="pkhint">${L('Tap to select several colours · long press to edit or delete','একাধিক কালার ট্যাপ করে সিলেক্ট করুন · এডিট বা ডিলিটে লং প্রেস করুন')}</div><div style="margin:14px 2px 8px;font-weight:800">${L('Rolls per colour','কালার অনুযায়ী রোল')}</div>${d.colors.length?`<div style="display:grid;gap:10px;max-height:min(34vh,260px);overflow:auto;padding:2px">${rows}</div><div style="display:flex;justify-content:space-between;margin:12px 2px 0;font-weight:800"><span>${L('Total','মোট')}</span><span id="fmq_total">0 ${L('rolls','রোল')}</span></div>`:`<p class="pke">${L('Select colours above first.','আগে উপরে কালার সিলেক্ট করুন।')}</p>`}<button type="button" class="pkbtn" style="margin-top:12px;width:100%" onclick="fmQtySave()">${L('Save','সেভ')}</button></div>`;
+ const rows=d.colors.map((c,i)=>`<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;justify-content:space-between">${fmUnitTabs(c,i)}<b style="flex:1;min-width:0;word-break:break-word">${esc(c)}</b><button type="button" style="${step}" onclick="fmQtyStep(${i},-1)" aria-label="-">−</button><input id="fmq_${i}" type="number" min="0" step="${fmIsM(c)?'0.01':'1'}" inputmode="${fmIsM(c)?'decimal':'numeric'}" value="${fmQtyShow(c)}" oninput="fmQtyTotal()" style="width:64px;height:42px;text-align:center;font-size:17px;font-weight:700;border-radius:10px;border:1px solid #D5E3DB;background:#fff;color:#173D30"><button type="button" style="${step}" onclick="fmQtyStep(${i},1)" aria-label="+">+</button></div>`).join('');
+ m.innerHTML=`<div class="mb pkm"><div class="pkh"><h3 style="flex:1">${L('Colour & Quantity','কালার ও পরিমাণ')}</h3><button type="button" class="pkx" onclick="closeM()" aria-label="${L('Close','বন্ধ করুন')}">${PKX}</button></div><div class="pka"><input id="fm_picker_input" type="text" autocomplete="off" placeholder="${L('Write colour name','কালারের নাম লিখুন')}" onkeydown="if(event.key==='Enter')fmColorAdd()"><button type="button" class="pkbtn" onclick="fmColorAdd()">${L('Add','যোগ')}</button></div><div class="pkn">${fmColorChips(d,list)}</div><div class="pkhint">${L('Tap to select several colours · long press to edit or delete','একাধিক কালার ট্যাপ করে সিলেক্ট করুন · এডিট বা ডিলিটে লং প্রেস করুন')}</div><div style="margin:14px 2px 8px;font-weight:800">${V('fm_fabric_source_k')==='shop'?L('Rolls per colour','কালার অনুযায়ী রোল'):L('Quantity per colour','কালার অনুযায়ী পরিমাণ')}</div>${d.colors.length?`<div style="display:grid;gap:10px;max-height:min(34vh,260px);overflow:auto;padding:2px">${rows}</div><div style="display:flex;justify-content:space-between;margin:12px 2px 0;font-weight:800"><span>${L('Total','মোট')}</span><span id="fmq_total">0 ${L('rolls','রোল')}</span></div>`:`<p class="pke">${L('Select colours above first.','আগে উপরে কালার সিলেক্ট করুন।')}</p>`}<button type="button" class="pkbtn" style="margin-top:12px;width:100%" onclick="fmQtySave()">${L('Save','সেভ')}</button></div>`;
  m.classList.add('on');fmQtyTotal();
 }
 function fmColorToggle(i){
@@ -5824,13 +5844,13 @@ function fmQtyPopup(){
  m.innerHTML=`<div class="mb pkm"><div class="pkh"><h3 style="flex:1">${L('Rolls per colour','কালার অনুযায়ী রোল')}</h3><button type="button" class="pkx" onclick="closeM()" aria-label="${L('Close','বন্ধ করুন')}">${PKX}</button></div><div style="display:grid;gap:10px;max-height:min(55vh,420px);overflow:auto;padding:2px">${d.colors.map((c,i)=>`<div style="display:flex;align-items:center;gap:8px;justify-content:space-between"><b style="flex:1;min-width:0;word-break:break-word">${esc(c)}</b><button type="button" style="${step}" onclick="fmQtyStep(${i},-1)" aria-label="-">−</button><input id="fmq_${i}" type="number" min="0" step="1" inputmode="numeric" value="${Math.floor(+d.qty[c])||0}" oninput="fmQtyTotal()" style="width:64px;height:42px;text-align:center;font-size:17px;font-weight:700;border-radius:10px;border:1px solid #D5E3DB;background:#fff;color:#173D30"><button type="button" style="${step}" onclick="fmQtyStep(${i},1)" aria-label="+">+</button></div>`).join('')}</div><div style="display:flex;justify-content:space-between;margin:14px 2px 0;font-weight:800"><span>${L('Total','মোট')}</span><span id="fmq_total">0 ${L('rolls','রোল')}</span></div><button type="button" class="pkbtn" style="margin-top:12px;width:100%" onclick="fmQtySave()">${L('Save','সেভ')}</button></div>`;
  m.classList.add('on');fmQtyTotal();
 }
-function fmQtyVals(){const d=fmFabricDraft;return d.colors.map((c,i)=>Math.max(0,Math.floor(Number(V('fmq_'+i)))||0))}
-function fmQtyTotal(){const t=fmQtyVals().reduce((a,b)=>a+b,0),e=$('fmq_total');if(e)e.textContent=t+' '+L('rolls','রোল')}
-function fmQtyStep(i,dl){const e=$('fmq_'+i);if(!e)return;e.value=Math.max(0,(Math.floor(Number(e.value))||0)+dl);fmQtyTotal()}
+function fmQtyVals(){const d=fmFabricDraft;return d.colors.map((c,i)=>{const n=Math.max(0,Number(V('fmq_'+i))||0);return fmIsM(c)?+n.toFixed(2):Math.floor(n)})}
+function fmQtyTotal(){let r=0,m=0;fmQtyVals().forEach((v,i)=>{if(fmIsM(fmFabricDraft.colors[i]))m+=v;else r+=v});const e=$('fmq_total');if(e)e.textContent=[r||!m?r+' '+L('rolls','রোল'):'',m?+m.toFixed(2)+' m':''].filter(Boolean).join(' + ')}
+function fmQtyStep(i,dl){const e=$('fmq_'+i);if(!e)return;e.value=Math.max(0,+((Number(e.value)||0)+dl).toFixed(2));fmQtyTotal()}
 function fmQtySave(){
  const d=fmFabricDraft;if(!(d.colors||[]).length)return say(L('Select colours first.','আগে কালার নির্বাচন করুন।'));const v=fmQtyVals();
- if(!(v.reduce((a,b)=>a+b,0)>0))return say(L('Enter at least one roll.','কমপক্ষে একটি রোল দিন।'));
- d.qty={};d.colors.forEach((c,i)=>{if(v[i]>0)d.qty[c]=v[i]});
+ if(!(v.reduce((a,b)=>a+b,0)>0))return say(L('Enter a quantity.','পরিমাণ দিন।'));
+ d.qty={};d.mt={};d.colors.forEach((c,i)=>fmQtySet(c,v[i]));
  fmColorSync();closeM();
 }
 
@@ -5844,7 +5864,7 @@ function fmLenSync(){
   const c0=FM_RC[k];d[c0.key]=d[c0.key]||{};const rc=d[c0.key];
   Object.keys(rc).forEach(c=>{if(!d.colors.includes(c)||!(Math.floor(+d.qty[c])>0))delete rc[c]});
   let tot=0,miss=0,mn=1e9,mx=0;
-  d.colors.forEach(c=>{const n=Math.floor(+d.qty[c])||0;if(!n)return;const a=(rc[c]=rc[c]||[]);a.length=n;for(let i=0;i<n;i++){const v=+a[i];if(fmRcOk(k,v)){tot+=v;mn=Math.min(mn,v);mx=Math.max(mx,v)}else{a[i]=0;miss++}}});
+  d.colors.forEach(c=>{const n=Math.floor(+d.qty[c])||0;if(!n)return;const a=(rc[c]=rc[c]||[]);a.length=n;if(k==='m'&&fmIsM(c)){a[0]=+d.mt[c];tot+=a[0];return}for(let i=0;i<n;i++){const v=+a[i];if(fmRcOk(k,v)){tot+=v;mn=Math.min(mn,v);mx=Math.max(mx,v)}else{a[i]=0;miss++}}});
   const e=$(c0.field);
   if(e){let t='';
    if(tot>0){t=k==='m'?(L('Total','মোট')+' '+tot+' m'):(mn===mx?mn+' Inch':mn+'–'+mx+' Inch');if(miss)t+=' · '+miss+' '+L('rolls left','রোল বাকি')}
@@ -5854,13 +5874,13 @@ function fmLenSync(){
 }
 function fmLenTotal(){
  const d=fmFabricDraft;d.rm=d.rm||{};let t=0;
- (d.colors||[]).forEach(c=>{const n=Math.floor(+(d.qty||{})[c])||0;for(let i=0;i<n;i++){const v=+((d.rm[c]||[])[i]);if(fmRcOk('m',v))t+=v}});
+ (d.colors||[]).forEach(c=>{const n=Math.floor(+(d.qty||{})[c])||0;if(fmIsM(c)){t+=n?+d.mt[c]:0;return}for(let i=0;i<n;i++){const v=+((d.rm[c]||[])[i]);if(fmRcOk('m',v))t+=v}});
  return t;
 }
 function fmLenPopup(k){
  k=k==='i'?'i':'m';const c0=FM_RC[k],d=fmFabricDraft;fmLenSync();
- const cs=d.colors.filter(c=>Math.floor(+d.qty[c])>0);
- if(!cs.length)return say(L('Select colours and rolls first.','আগে কালার ও রোল সংখ্যা দিন।'));
+ const cs=d.colors.filter(c=>Math.floor(+d.qty[c])>0&&!(c0.key==='rm'&&fmIsM(c)));
+ if(!cs.length)return say(d.colors.some(fmIsM)?L('Metres are already set.','মিটার আগেই দেওয়া আছে।'):L('Select colours and rolls first.','আগে কালার ও রোল সংখ্যা দিন।'));
  let tot=0,miss=0;
  const body=cs.map(c=>{const a=d[c0.key][c],ci=d.colors.indexOf(c);
   const sub=a.reduce((n,v)=>n+(+v>0?+v:0),0);a.forEach(v=>{if(+v>0)tot+=+v;else miss++});
@@ -5889,18 +5909,20 @@ function fmFabricRead(){
  const d=fmFabricDraft;d.colors=d.colors||[];d.qty=d.qty||{};
  const name=String(V('fm_fabric_name')||'').trim(),rawCat='',category='',source=String(V('fm_fabric_source')||'').trim();
  d.rm=d.rm||{};
- const parts=d.colors.filter(c=>Math.floor(+d.qty[c])>0).map(c=>{const n=Math.floor(+d.qty[c]);return {color:c,rollQty:n,m:Array.from({length:n},(_,i)=>+((d.rm[c]||[])[i])||0)}});
+ const parts=d.colors.filter(c=>Math.floor(+d.qty[c])>0).map(c=>{const n=Math.floor(+d.qty[c]);const loose=fmIsM(c);return {color:c,loose,rollQty:loose?0:n,m:loose?[+d.mt[c]]:Array.from({length:n},(_,i)=>+((d.rm[c]||[])[i])||0)}});
  const rollQty=parts.reduce((n,p)=>n+p.rollQty,0);
- const metersOk=parts.length>0&&parts.every(p=>p.m.every(v=>v>=15&&v<=35));
+ const metersOk=parts.length>0&&parts.every(p=>p.m.every(v=>p.loose?v>0:v>=15&&v<=35));
  const length=parts.reduce((n,p)=>n+p.m.reduce((a,b)=>a+b,0),0);
- d.ri=d.ri||{};parts.forEach(p=>{p.i=Array.from({length:p.rollQty},(_,i)=>+((d.ri[p.color]||[])[i])||0)});
+ d.ri=d.ri||{};parts.forEach(p=>{p.i=Array.from({length:p.m.length},(_,i)=>+((d.ri[p.color]||[])[i])||0)});
  const inchOk=parts.length>0&&parts.every(p=>p.i.every(v=>v>=42&&v<=72));
  const allInch=[].concat(...parts.map(p=>p.i)).filter(v=>v>0),lengthInch=allInch.length?allInch[0]:0;
  const inchTxt=allInch.length?(Math.min(...allInch)===Math.max(...allInch)?Math.min(...allInch)+' Inch':Math.min(...allInch)+'–'+Math.max(...allInch)+' Inch'):'';
  let total=Number(V('fm_fabric_total_price'));const pieceInput=Number(V('fm_fabric_piece_price'));
  if((!Number.isFinite(total)||total<=0)&&length>0&&Number.isFinite(pieceInput)&&pieceInput>0)total=Number((pieceInput*length).toFixed(2));
- const shop=V('fm_fabric_source_k')==='shop';if(!shop)total=0;
- return {shop,name,rawCat,category,source,srcInfo:fmSrcRead('fm_fabric_source'),parts,rollQty,length,metersOk,inchOk,inchTxt,lengthInch,total,hasColor:d.colors.length>0};
+ const looseM=parts.reduce((n,p)=>n+(p.loose?p.m[0]:0),0),mix=rollQty>0&&looseM>0;let looseCost=null;
+  if(mix){const rp=Number(V('fm_fabric_roll_price'));total=rp>0&&pieceInput>0?Number((rp*rollQty+pieceInput*looseM).toFixed(2)):0;looseCost=total?pieceInput*looseM:0}
+  const shop=V('fm_fabric_source_k')==='shop';if(!shop){total=0;looseCost=null}
+ return {shop,name,rawCat,category,source,srcInfo:fmSrcRead('fm_fabric_source'),parts,rollQty,length,metersOk,inchOk,inchTxt,lengthInch,total,hasColor:d.colors.length>0,looseCost};
 }
 function fmFabricCheck(r,needTotalPositive){
  if(!r.name)return L('Select name.','নাম নির্বাচন করুন।');
@@ -5915,19 +5937,19 @@ function fmFabricCheck(r,needTotalPositive){
 }
 function factoryFabricConfirm(){
  const r=fmFabricRead(),err=fmFabricCheck(r,true);if(err)return say(err);
- const m=$('mdl');m.innerHTML=`<div class="mb pkm fm-confirm-modal"><div class="pkh"><h3 style="flex:1">${L('Confirm stock save','স্টক সেভ নিশ্চিত করুন')}</h3></div><p>${L('Are you sure you want to save this fabric stock?','আপনি কি এই কাপড়ের স্টক সেভ করতে নিশ্চিত?')}</p><div class="fm-confirm-details"><b>${esc(r.name)}</b><span>${esc([r.category,r.source].filter(Boolean).join(' · '))}</span>${fmPurpose.length?`<span>${L('Purpose','কী তৈরি হবে')}: ${esc(fmPurpose.join(', '))}</span>`:''}${fmSrcParts({srcInfo:r.srcInfo}).length?`<span>${esc(fmSrcParts({srcInfo:r.srcInfo}).join(' · '))}</span>`:''}${r.parts.map(p=>`<span>${esc(p.color)} — ${p.rollQty} ${L('rolls','রোল')} · ${p.m.reduce((a,b)=>a+b,0)} m</span>`).join('')}<span>${r.rollQty} ${L('rolls','রোল')} · ${r.length} m · ${esc(r.inchTxt)}</span>${r.shop?`<strong>${money(r.total)}</strong>`:''}</div><div class="fm-confirm-actions"><button type="button" class="btn" onclick="closeM()">${L('Cancel','বাতিল')}</button><button type="button" class="btn primary" onclick="factoryFabricSave()">${L('Confirm','নিশ্চিত')}</button></div></div>`;m.classList.add('on');
+ const m=$('mdl');m.innerHTML=`<div class="mb pkm fm-confirm-modal"><div class="pkh"><h3 style="flex:1">${L('Confirm stock save','স্টক সেভ নিশ্চিত করুন')}</h3></div><p>${L('Are you sure you want to save this fabric stock?','আপনি কি এই কাপড়ের স্টক সেভ করতে নিশ্চিত?')}</p><div class="fm-confirm-details"><b>${esc(r.name)}</b><span>${esc([r.category,r.source].filter(Boolean).join(' · '))}</span>${fmPurpose.length?`<span>${L('Purpose','কী তৈরি হবে')}: ${esc(fmPurpose.join(', '))}</span>`:''}${fmSrcParts({srcInfo:r.srcInfo}).length?`<span>${esc(fmSrcParts({srcInfo:r.srcInfo}).join(' · '))}</span>`:''}${r.parts.map(p=>`<span>${esc(p.color)} — ${p.loose?'':p.rollQty+' '+L('rolls','রোল')+' · '}${p.m.reduce((a,b)=>a+b,0)} m</span>`).join('')}<span>${r.rollQty} ${L('rolls','রোল')} · ${r.length} m · ${esc(r.inchTxt)}</span>${r.shop?`<strong>${money(r.total)}</strong>`:''}</div><div class="fm-confirm-actions"><button type="button" class="btn" onclick="closeM()">${L('Cancel','বাতিল')}</button><button type="button" class="btn primary" onclick="factoryFabricSave()">${L('Confirm','নিশ্চিত')}</button></div></div>`;m.classList.add('on');
 }
 function factoryFabricSave(){
  closeM();
  const r=fmFabricRead(),err=fmFabricCheck(r,false);if(err)return say(err);
  const {name,category,source,parts,rollQty,length,lengthInch,total}=r,srcInfo=fmSrcStore(r.srcInfo);
- const piecePrice=rollQty>0?total/rollQty:0,meterPrice=length>0?total/length:0;
+ const rollM=parts.reduce((n,p)=>n+(p.loose?0:p.m.reduce((a,b)=>a+b,0)),0),lc=r.looseCost==null?(length>0?total*(length-rollM)/length:0):r.looseCost,piecePrice=rollQty>0?(total-lc)/rollQty:0,meterPrice=length>0?total/length:0;
  db.factoryMaterials=Array.isArray(db.factoryMaterials)?db.factoryMaterials:[];
  db.factoryMaterialHistory=Array.isArray(db.factoryMaterialHistory)?db.factoryMaterialHistory:[];
  const now=Date.now(),id='mat-'+now,colors=parts.map(p=>p.color),colorQty={};parts.forEach(p=>colorQty[p.color]=p.rollQty);
- const rolls=[];parts.forEach((p,ci)=>{for(let i=0;i<p.rollQty;i++){const mm=p.m[i];rolls.push({rollNo:'ROLL-'+now+'-'+(ci+1)+'-'+String(i+1).padStart(2,'0'),meters:mm,remaining:mm,lengthInch:p.i[i],cost:length>0?Number((total*mm/length).toFixed(4)):piecePrice,color:p.color})}});
+ const rolls=[];parts.forEach((p,ci)=>{for(let i=0;i<p.m.length;i++){const mm=p.m[i];rolls.push({...(p.loose?{loose:true}:{}),rollNo:'ROLL-'+now+'-'+(ci+1)+'-'+String(i+1).padStart(2,'0'),meters:mm,remaining:mm,lengthInch:p.i[i],cost:p.loose?(length>rollM?Number((lc*mm/(length-rollM)).toFixed(4)):0):rollM>0?Number(((total-lc)*mm/rollM).toFixed(4)):piecePrice,color:p.color})}});
  db.factoryMaterials.push({id,type:'fabric',item:fmFabricMode,purpose:fmPurpose.slice(),name,category,color:colors.join(', '),colors,colorQty,source,srcInfo,unit:'Meter',rolls,totalCost:total,rollQty,piecePrice,meterPrice,lengthInch,createdAt:now});
- db.factoryMaterialHistory.push({id:'hist-'+now,matId:id,name,category,color:colors.join(', '),colorQty,source,srcInfo,rollQty,length,lengthInch,piecePrice,meterPrice,total,at:now,by:typeof meName==='function'?meName():'',type:'fabric',item:fmFabricMode,purpose:fmPurpose.slice()});
+ db.factoryMaterialHistory.push({id:'hist-'+now,matId:id,name,category,color:colors.join(', '),colorQty,source,srcInfo,rollQty,length,lengthInch,piecePrice,meterPrice,total,parts:parts.map(p=>({color:p.color,loose:!!p.loose,m:p.m})),inchTxt:r.inchTxt,at:now,by:typeof meName==='function'?meName():'',type:'fabric',item:fmFabricMode,purpose:fmPurpose.slice()});
  sv();
  say(L('Fabric stock saved.','কাপড়ের স্টক সেভ হয়েছে।'));
  fmStockTab=fmFabricMode==='design'?'design':'fabric';factoryRender();
@@ -5936,7 +5958,7 @@ function fmMatVal(x){
  if(x.type==='fabric'){const rs=x.rolls||[];return rs.length?sum(rs,r=>r.meters>0?(+r.remaining||0)/(+r.meters)*(+r.cost||0):(+r.cost||0)):(+x.totalCost||0)}
  return (+x.qty||0)*(+x.avgCost||0);
 }
-function fmMatRolls(x){return x.type==='fabric'?(x.rolls||[]).length:0}
+function fmMatRolls(x){return x.type==='fabric'?(x.rolls||[]).filter(r=>!r.loose).length:0}
 function fmMatMeters(x){return x.type==='fabric'?sum(x.rolls||[],r=>+r.remaining||0):0}
 function fmMatCatName(x){return (x.name||'').trim()||(x.type==='fabric'?L('Other Fabric','অন্যান্য কাপড়'):L('Accessories','এক্সেসরিজ'))}
 function fmMatCkey(x){return fmMatCatName(x).toLowerCase()}
@@ -5981,13 +6003,13 @@ function fmSrcLab(k){return k==='customer'?L('Customer stock','কাস্ট�
 let fmSrcP=null;function fmStkPartyTap(i){fmSrcP=i==null?null:((window._fmParties||[])[i]||{}).k;if(fmSrcP===undefined)fmSrcP=null;const e=$('fm_stR');if(e)e.innerHTML=fmStockList();try{$('shB').scrollTop=0}catch(x){}}
 function fmStkSrcTap(k){fmSrcP=null;fmSrcF=fmSrcF===k?'':k;const a=$('fmStkSumHost');if(a)a.innerHTML=fmStkSum();const e=$('fm_stR');if(e)e.innerHTML=fmStockList()}
 function fmStkSum(){
- const all=db.factoryMaterials||[],def=[['shop','g'],['customer','y'],['order','b']],tot=sum(all,fmMatVal);
+ const all=db.factoryMaterials||[],def=[['shop','g'],['customer','y'],['order','b']];
  const tiles=def.map(([k,t],n)=>{
-  const a=all.filter(x=>fmSrcKindOf(x)===k),val=sum(a,fmMatVal),on=fmSrcF===k;
+  const a=all.filter(x=>fmSrcKindOf(x)===k),on=fmSrcF===k;
   const who=k==='shop'?0:new Set(a.map(x=>((x.srcInfo&&x.srcInfo.name)||'').trim().toLowerCase()).filter(Boolean)).size;
-  const sub=a.length+' '+L('items','আইটেম')+(k==='shop'?'':'<br>'+who+' '+L('customers','কাস্টমার'));
-  return `<div class="c" role="button" tabindex="0" data-tone-set="${t}" aria-pressed="${on}" onclick="fmStkSrcTap('${k}')" style="cursor:pointer;min-width:0;padding:10px 4px;${on?'outline:3px solid var(--ink);outline-offset:2px':''}"><span style="font-size:12px;overflow-wrap:anywhere">${fmSrcLab(k)}</span><b style="font-size:clamp(13px,3.9vw,18px);overflow-wrap:anywhere">${money(val)}</b><small style="font-size:11px;line-height:1.25;overflow-wrap:anywhere">${sub}</small></div>`}).join('');
- return `<div class="stk"><h4 style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><span>${L('Total stock value','মোট স্টকের মূল্য')}</span><span>${money(tot)}</span></h4><div class="card apc"><div class="eq4" style="grid-template-columns:repeat(3,minmax(0,1fr));gap:6px">${tiles}</div></div></div>`}
+  const sub=(k==='shop'?a.length+' ':'')+L('items','আইটেম')+(k==='shop'?'':'<br>'+who+' '+L('customers','কাস্টমার'));
+  return `<div class="c" role="button" tabindex="0" data-tone-set="${t}" aria-pressed="${on}" onclick="fmStkSrcTap('${k}')" style="cursor:pointer;min-width:0;padding:10px 4px;${on?'outline:3px solid var(--ink);outline-offset:2px':''}"><span style="font-size:12px;overflow-wrap:anywhere">${fmSrcLab(k)}</span><b style="font-size:clamp(13px,3.9vw,18px);overflow-wrap:anywhere">${k==='shop'?money(sum(a,fmMatVal)):num(a.length)}</b><small style="font-size:11px;line-height:1.25;overflow-wrap:anywhere">${sub}</small></div>`}).join('');
+ return `<div class="stk"><h4 style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><span>${L('Total stock value','মোট স্টকের মূল্য')}</span><span>${money(sum(all.filter(x=>fmSrcKindOf(x)==='shop'),fmMatVal))}</span></h4><div class="card apc"><div class="eq4" style="grid-template-columns:repeat(3,minmax(0,1fr));gap:6px">${tiles}</div></div></div>`}
 function fmStkSearch(v){fmStq=v;const x=$('fm_st_qx');if(x)x.style.display=v?'':'none';const e=$('fm_stR');if(e)e.innerHTML=fmStockList()}
 function fmStkBar(){return (db.factoryMaterials||[]).length?`<div class="odsb"><div class="uk"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="fm_st_q" type="text" autocomplete="off" aria-label="${L('Search','খুঁজুন')}" placeholder="${L('Name, category or colour','নাম, ক্যাটাগরি বা কালার খুঁজুন')}" value="${esc(fmStq)}" oninput="fmStkSearch(this.value)"><button type="button" id="fm_st_qx" aria-label="${L('Clear','মুছুন')}" onclick="fmStkClr()" style="${fmStq?'':'display:none'}"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div></div>`:''}
 function fmStkClr(){const i=$('fm_st_q');if(i){i.value='';i.focus()}fmStkSearch('')}
@@ -6161,12 +6183,11 @@ function fmSrpCard(){
   +F(L('From date','শুরুর তারিখ'),d('fm_srp_f','from'))+F(L('To date','শেষ তারিখ'),d('fm_srp_t','to'))
   +`<button class="btn" style="margin:0" onclick="fmSrpMonth(0)">${L('This month','এই মাস')}</button><button class="btn" style="margin:0" onclick="fmSrpMonth(1)">${L('Last month','গত মাস')}</button>`
   +F(L('Name','নাম'),apkBtn('fm_srp_c',L('Select name','নাম বাছুন'),[['',L('All','সবাই')]].concat(names.map(n=>[n,n])),fmSRP.cat,v=>{fmSRP.cat=v}))
-  +F(L('Prices','দাম'),apkBtn('fm_srp_p',L('Prices','দাম'),[['1',L('With prices','দামসহ')],['0',L('Without prices','দাম ছাড়া')]],String(fmSRP.price),v=>{fmSRP.price=+v}))
-  +`</div><button class="btn" onclick="fmSrpMake()">${L('PDF report','PDF রিপোর্ট')}</button></div>`;
+  +`</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button class="btn" onclick="fmSrpMake()">${L('PDF report','PDF রিপোর্ট')}</button><button class="btn" onclick="fmSrpImg()">${L('Image share','ছবি শেয়ার')}</button></div></div>`;
 }
 function fmSrpMonth(back){const n=new Date(),a=new Date(n.getFullYear(),n.getMonth()-back,1),b=back?new Date(n.getFullYear(),n.getMonth(),0):n;fmSRP.from=dkey(a);fmSRP.to=dkey(b);$('fm_srp_f').value=fmSRP.from;$('fm_srp_t').value=fmSRP.to}
 function fmSrpBoxes(){
- const P=fmSRP.price,one=fmSRP.cat,G='#0F5A45',K='#14231D',M='#566860';
+ const one=fmSRP.cat,G='#0F5A45',K='#14231D',M='#566860';
  const m=v=>plainCur(money(v)),dt=k=>new Date(k+'T12:00').toLocaleDateString('en-GB'),tm=t=>new Date(t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',hour12:true});
  const all=fmHistEntries().filter(x=>{const k=dkey(x.at||0);return k>=fmSRP.from&&k<=fmSRP.to&&(!one||(x.name||'').trim().toLowerCase()===one.toLowerCase())}).sort((a,b)=>(a.at||0)-(b.at||0));
  if(!all.length)return null;
@@ -6174,7 +6195,7 @@ function fmSrpBoxes(){
  const totR=sum(all,x=>+x.rollQty||0),totV=sum(all,x=>+x.total||0);
  head(L('Summary','সারাংশ'));
  const sm=[[L('Entries','মোট এন্ট্রি'),14,400,K,String(all.length)],[L('Total quantity','মোট পরিমাণ'),14,700,K,String(totR)]];
- if(P)sm.push([L('Total value','মোট মূল্য'),14,700,K,m(totV)]);
+ if(totV>0)sm.push([L('Total value','মোট মূল্য'),14,700,K,m(totV)]);
  box(sm);
  head(L('Details by date','তারিখ অনুযায়ী বিস্তারিত'));
  const grp=new Map();all.forEach(x=>{const k=dkey(x.at||0);if(!grp.has(k))grp.set(k,[]);grp.get(k).push(x)});
@@ -6186,12 +6207,24 @@ function fmSrpBoxes(){
    const qTxt=isAcc?(qVal+(x.unit?' '+x.unit:'')):(qVal+' '+L('rolls','রোল'));
    const sub=[L('Category','ক্যাটাগরি')+': '+(x.category||'—'),x.color,[x.source].concat(fmSrcParts(x)).filter(Boolean).join(' · '),x.measureUnit].filter(Boolean).join(' · ');
    const li=[[x.name||L('Fabric','কাপড়'),15,700,G],[sub,12,400,M],[L('Time','সময়')+': '+tm(x.at||0),12,400,M],[L('Quantity','পরিমাণ'),13,700,K,qTxt]];
-   if(P)li.push([L('Total value','মোট মূল্য'),13,700,K,m(x.total||0)]);
+   if(+x.total>0)li.push([L('Total value','মোট মূল্য'),13,700,K,m(x.total||0)]);
    box(li);
   });
  });
  return out;
 }
+async function fmSrpImg(){
+ if(!fmSRP.from||!fmSRP.to||fmSRP.from>fmSRP.to)return say(L('Choose correct dates','সঠিক তারিখ বাছুন'));
+ const boxes=fmSrpBoxes();if(!boxes)return say(L('No stock in these dates','এই তারিখের মধ্যে কোনো স্টক নেই'));
+ say(L('Creating image…','ছবি তৈরি হচ্ছে…'));
+ try{const pages=await srpPages(boxes,{title:L('Factory Stock Report','কারখানা স্টক রিপোর্ট'),from:fmSRP.from,to:fmSRP.to,sub:fmSRP.cat?L('Name','নাম')+': '+fmSRP.cat:''});
+  const blobs=await Promise.all(pages.map(c=>new Promise(r=>c.toBlob(r,'image/png'))));if(blobs.some(b=>!b))throw 0;
+  window._fmImg=blobs.map((b,i)=>new File([b],'factory-stock-'+fmSRP.from+'-to-'+fmSRP.to+(blobs.length>1?'-'+(i+1):'')+'.png',{type:'image/png'}));
+  $('mdl').innerHTML=`<div class="mb"><h3>${L('Image is ready','ছবি তৈরি')}</h3><p>${blobs.length} ${L('images','টি ছবি')}</p><button class="btn" onclick="fmImgShare()">${L('Share','শেয়ার করুন')}</button><button class="btn ghost" onclick="fmImgSave()">${L('Download','ডাউনলোড')}</button><button class="btn ghost" onclick="closeM()">${L('Close','বন্ধ')}</button></div>`;$('mdl').classList.add('on')
+ }catch(e){say(L('Could not create the image','ছবি তৈরি করা যায়নি'))}
+}
+function fmImgSave(){(window._fmImg||[]).forEach(f=>{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)})}
+async function fmImgShare(){const files=window._fmImg||[];if(navigator.share&&navigator.canShare&&navigator.canShare({files})){try{await navigator.share({files})}catch(e){if(!e||e.name!=='AbortError')say(L('Could not share. Use Download.','শেয়ার করা যায়নি। ডাউনলোড করুন।'))}}else say(L('Sharing is not supported here. Use Download.','এখানে শেয়ার করা যায় না। ডাউনলোড করুন।'))}
 async function fmSrpMake(){
  if(!fmSRP.from||!fmSRP.to||fmSRP.from>fmSRP.to)return say(L('Choose correct dates','সঠিক তারিখ বাছুন'));
  const boxes=fmSrpBoxes();if(!boxes)return say(L('No stock in these dates','এই তারিখের মধ্যে কোনো স্টক নেই'));
@@ -6211,6 +6244,16 @@ function fmStkHRows(){
 }
 function fmSrcKindOf(x){const k=x&&x.srcInfo&&x.srcInfo.kind;if(k==='shop'||k==='customer'||k==='order')return k;const t=String((x&&x.source)||'').toLowerCase();if(/customer|কাস্টমার/.test(t))return 'customer';if(/order|অর্ডার/.test(t))return 'order';return 'shop'}
 function fmStkHList(){return fmSrpCard()+hsBar('fmStkH')+`<div id="fmStkHR">${fmStkHRows()}</div>`}
+function fmHistColours(x,mat,R){
+ const full=a=>a.reduce((n,p)=>n+(p.loose?0:p.m.length),0)===(+x.rollQty||0);
+ let parts=Array.isArray(x.parts)&&full(x.parts)?x.parts:null;
+ if(!parts&&mat&&(mat.rolls||[]).length){const g={};mat.rolls.forEach(r=>{const c=r.color||mat.color||'',k=c+'|'+!!r.loose,p=g[k]=g[k]||{color:c,loose:!!r.loose,m:[]};p.m.push(+r.meters||0)});const a=Object.values(g);if(full(a))parts=a}
+ const head=t=>`<div style="color:var(--muted);padding:8px 0 2px">${t}</div>`;
+ if(!parts){const q=Object.entries(x.colorQty||{});return (x.color&&!q.length?R(L('Colour','কালার'),esc(x.color)):q.length?head(L('Colours & rolls','কালার ও রোল'))+q.map(([c,n])=>R(esc(c),num(n)+' '+L('rolls','রোল'))).join(''):'')+R(L('Roll quantity','রোলের পরিমাণ'),num(+x.rollQty||0)+' '+L('rolls','রোল'))}
+ return head(L('Colours & rolls','কালার ও রোল'))+parts.map(p=>{const t=+p.m.reduce((n,v)=>n+(+v||0),0).toFixed(2),c={};p.m.forEach(v=>c[v]=(c[v]||0)+1);
+  const txt=p.loose?num(t)+' m':num(p.m.length)+' '+L('rolls','রোল')+' ('+Object.entries(c).map(([v,n])=>num(n)+' × '+num(+v)+' m').join(', ')+') = '+num(t)+' m';
+  return R(esc(p.color||L('No colour','কালার নেই')),txt,'text-align:right')}).join('');
+}
 function fmStkHDetail(){
  const x=fmHistEntries().find(e=>String(e.id)===String(fmStkHK));
  if(!x)return `<div class="card" style="text-align:center;color:var(--muted)">${L('This stock entry was not found.','এই স্টক এন্ট্রি পাওয়া যায়নি।')}</div>`;
@@ -6219,22 +6262,22 @@ function fmStkHDetail(){
  const curTxt=mat?(mat.type==='fabric'?num(fmMatRolls(mat))+' '+L('rolls','রোল')+' · '+num(fmMatMeters(mat))+' m':num(mat.qty||0)+(mat.unit?' '+esc(mat.unit):'')):'—';
  const qVal=isAcc?(+x.qty||+x.rollQty||0):(+x.rollQty||0);
  const pp=x.piecePrice||(qVal>0?(+x.total||0)/qVal:0);
- let h=`<div class="card"><div class="stkHName">${esc(x.name||L('Fabric','কাপড়'))}</div><div style="color:var(--muted);margin:3px 0 8px;text-align:center">${L('Category','ক্যাটাগরি')}: <b>${esc((x.category||'').trim()||L('Other','অন্যান্য'))}</b></div>`
+ let h=`<div class="card"><div class="stkHName">${esc(x.name||L('Fabric','কাপড়'))}</div>${isAcc?`<div style="color:var(--muted);margin:3px 0 8px;text-align:center">${L('Category','ক্যাটাগরি')}: <b>${esc((x.category||'').trim()||L('Other','অন্যান্য'))}</b></div>`:''}`
   +R(L('Date','তারিখ'),d.toLocaleDateString('en-GB'))
   +R(L('Time','সময়'),d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',hour12:true}))
   +R(L('Added by','যোগ করেছেন'),esc((typeof nameOf==='function'&&x.by?nameOf(x.by):x.by)||'—'))
-  +(x.color?R(L('Colour','কালার'),esc(x.color)):'')
+  +(isAcc&&x.color?R(L('Colour','কালার'),esc(x.color)):'')
   +(isAcc
    ?(x.unit?R(L('Cone / Packet / Box','কোণ / প্যাকেট / বক্স'),esc(x.unit)):'')
     +(x.measureUnit?R(L('Litre / Meter / cm / Inch','লিটার / মিটার / সে.মি / ইঞ্চি'),esc(x.measureUnit)):'')
     +R(L('Quantity','পরিমাণ'),num(qVal)+(x.unit?' '+esc(x.unit):''))
     +(x.source?R(L('Source','সোর্স'),esc(x.source)):'')+fmSrcRows(x,R)
     +R(L('Price','দাম'),money(pp))
-   :R(L('Roll quantity','রোলের পরিমাণ'),num(qVal)+' '+L('rolls','রোল'))
-    +(x.length?R(L('Length','দৈর্ঘ্য'),num(x.length)+' m'):'')
-    +(x.lengthInch?R(L('Width','প্রস্থ'),num(x.lengthInch)+' Inch'):'')
+   :fmHistColours(x,mat,R)
+    +(x.length?R(L('Total length','মোট দৈর্ঘ্য'),num(x.length)+' m'):'')
+    +(x.lengthInch?R(L('Total width','মোট প্রস্থ'),x.inchTxt?esc(x.inchTxt):num(x.lengthInch)+' Inch'):'')
     +(x.source?R(L('Source','সোর্স'),esc(x.source)):'')+fmSrcRows(x,R)
-    +(x.meterPrice>0?R(L('Price per meter','প্রতি মিটার দাম'),money(x.meterPrice)):R(L('Price per piece','প্রতি পিছ দাম'),money(pp)))
+    +R(L('Price per meter','প্রতি মিটার দাম'),money(x.meterPrice||(x.length>0?(+x.total||0)/x.length:0)))
   )
   +R(L('Total price','মোট টাকা'),money(x.total||0))
   +'<div style="border-top:3px solid currentColor;margin:4px 0"></div>'
@@ -6260,7 +6303,8 @@ function fmHistEdit(id){
 function fmHistSave(id){
  const h=(db.factoryMaterialHistory||[]).find(e=>String(e.id)===String(id));
  const q=Math.floor(N('fhe_q')),totV=N('fhe_t');
- if(q<=0||totV<0)return say(L('Enter valid quantity and price','সঠিক পরিমাণ ও দাম দিন'));
+ if((db.factoryMaterials||[]).some(m=>m.id===(h?h.matId:id)&&(m.rolls||[]).some(r=>r.loose)))return say(L('Stock added in metres cannot be edited here. Delete it and add again.','মিটারে যোগ করা স্টক এখানে এডিট করা যাবে না। ডিলিট করে আবার যোগ করুন।'));
+  if(q<=0||totV<0)return say(L('Enter valid quantity and price','সঠিক পরিমাণ ও দাম দিন'));
  const mat=(db.factoryMaterials||[]).find(m=>m.id===(h?h.matId:id));
  if(mat&&mat.type==='fabric'&&(mat.colors||[]).length>1&&q!==(mat.rolls||[]).length)return say(L('This stock has several colours, so the roll count cannot be changed here. Delete it and add again.','এই স্টকে একাধিক কালার আছে, তাই এখানে রোল সংখ্যা বদলানো যাবে না। ডিলিট করে আবার যোগ করুন।'));
  if(h){h.rollQty=q;if(h.type==='accessory')h.qty=q;h.total=totV;h.piecePrice=totV/q}
